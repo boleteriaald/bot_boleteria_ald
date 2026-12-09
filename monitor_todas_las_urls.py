@@ -81,7 +81,7 @@ def preparar_consola():
 URLS_A_MONITOREAR = [
 
     # NEW ORDER
-    "https://tuboletapass4.checkout.tuboleta.com/selection/event/date?productId=10230530537964",
+    "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230527903288&table=1&productId=10230530537964",
 
     # MALUMA DEL 5
     # "https://tbpg.checkout.tuboleta.com/selection/event/date?productId=10230621728548",
@@ -132,7 +132,7 @@ URLS_A_MONITOREAR = [
     # "https://www.ticketmaster.co/event/karol-g-viajando-por-el-mundo-tropitour-venta-general-tercera-fech#",
 
     # CAMILO
-    # "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230441698792&table=1&productId=10230441698670",
+    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230441698792&table=1&productId=10230441698670",
 
     # DON OMAR MEDELLIN DEL 6
     "https://www.ticketmaster.co/event/don-omar-medellin-venta-general-fecha-2",
@@ -169,7 +169,7 @@ URLS_A_MONITOREAR = [
 FILTROS_LOCALIDADES = {
 
     # NEW ORDER
-    "https://tuboletapass4.checkout.tuboleta.com/selection/event/date?productId=10230530537964":
+    "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230527903288&table=1&productId=10230530537964":
         ["PLATEA"],
 
     # MALUMA DEL 5
@@ -245,8 +245,8 @@ FILTROS_LOCALIDADES = {
         ["PLATEA", "218", "209", "301", "BOLETAS"],
 
     # CAMILO
-    # "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230441698792&table=1&productId=10230441698670":
-    # # ["TRIBUNA", "PRIMERAS"],
+    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230441698792&table=1&productId=10230441698670":
+        ["TRIBUNA", "PRIMERAS"],
     #     ["PRIMERAS"],
 
     # DON OMAR: filtro por localidad, listo para usar. Quitar un '# ' a las lineas del evento y
@@ -424,13 +424,13 @@ FILTROS_LOCALIDADES = {
 EXCLUIR_LOCALIDADES = {
 
     # DON OMAR: todo menos palcos (los nombres reales del catalogo llevan "Palco" o "Palcos")
-    "https://www.ticketmaster.co/event/don-omar-medellin-venta-general-fecha-2": ["palco", "KINGDOM"],
-    "https://www.ticketmaster.co/event/don-omar-medellin-venta-general": ["palco", "KINGDOM"],
+    "https://www.ticketmaster.co/event/don-omar-medellin-venta-general-fecha-2": ["palco", "KINGDOM", "Occidental"],
+    "https://www.ticketmaster.co/event/don-omar-medellin-venta-general": ["palco", "KINGDOM", "Occidental"],
     "https://www.ticketmaster.co/event/don-omar-cali-venta-general": ["palco", "KINGDOM"],
     "https://www.ticketmaster.co/event/don-omar-bogota-venta-general": ["palco", "KINGDOM"],
     "https://www.ticketmaster.co/event/don-omar-bogota-preventa-artista": ["palco", "KINGDOM"],
     "https://www.ticketmaster.co/event/don-omar-cali-preventa-artista": ["palco", "KINGDOM"],
-    "https://www.ticketmaster.co/event/don-omar-medellin-preventa-artista-fecha-2": ["palco", "KINGDOM"],
+    "https://www.ticketmaster.co/event/don-omar-medellin-preventa-artista-fecha-2": ["palco", "KINGDOM", "Occidental"],
     "https://www.ticketmaster.co/event/don-omar-medellin-preventa-artista": ["palco", "KINGDOM", "Occidental", "sur"],
 
 }
@@ -2121,7 +2121,7 @@ RESERVAR_TICKETMASTER = {
     "https://www.ticketmaster.co/event/don-omar-cali-preventa-artista":
         {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM"], "codigo": "TABOO"},
     "https://www.ticketmaster.co/event/don-omar-medellin-preventa-artista-fecha-2":
-        {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM"], "codigo": "BANDOLEROS"},
+        {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM", "Occidental"], "codigo": "BANDOLEROS"},
     "https://www.ticketmaster.co/event/don-omar-medellin-preventa-artista":
         {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM", "Occidental", "sur"], "codigo": "TABOO"},
     "https://www.ticketmaster.co/event/don-omar-bogota-venta-general":
@@ -2131,7 +2131,7 @@ RESERVAR_TICKETMASTER = {
     "https://www.ticketmaster.co/event/don-omar-medellin-venta-general-fecha-2":
         {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM", "Occidental"]},
     "https://www.ticketmaster.co/event/don-omar-medellin-venta-general":
-        {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM"]},
+        {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM", "Occidental"]},
 
 }
 
@@ -2169,6 +2169,10 @@ RESERVAR_ELEVENTICKETS = {
 #     luego pasa a la siguiente (10 PLATEA + 10 PLATEA; si PLATEA ya no da, SEGUNDO PISO).
 # No hay "max_reservas": eso es de Ticketmaster, que hace reservas separadas en varias pestanas.
 RESERVAR_TUBOLETA = {
+
+    # NEW ORDER
+    "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230527903288&table=1&productId=10230530537964":
+        ["PLATEA"],
 
     # MALUMA DEL 5
     "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704518&table=1&productId=10230621728548":
