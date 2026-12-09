@@ -80,6 +80,9 @@ def preparar_consola():
 
 URLS_A_MONITOREAR = [
 
+    # BABYMONSTER
+    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230599248171&table=1&productId=10230599239682",
+
     # NEW ORDER
     "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230527903288&table=1&productId=10230530537964",
 
@@ -167,6 +170,10 @@ URLS_A_MONITOREAR = [
 # Si está en el diccionario, solo se notificará si coincide con una de las localidades
 
 FILTROS_LOCALIDADES = {
+
+    # BABYMONSTER
+    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230599248171&table=1&productId=10230599239682":
+    ["SEGUNDO PISO - 202-204 & 216-218", "SEGUNDO PISO - 207-213", "SEGUNDO PISO - 205-206 & 214-215"],
 
     # NEW ORDER
     "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230527903288&table=1&productId=10230530537964":
@@ -2169,6 +2176,10 @@ RESERVAR_ELEVENTICKETS = {
 #     luego pasa a la siguiente (10 PLATEA + 10 PLATEA; si PLATEA ya no da, SEGUNDO PISO).
 # No hay "max_reservas": eso es de Ticketmaster, que hace reservas separadas en varias pestanas.
 RESERVAR_TUBOLETA = {
+
+    # BABYMONSTER
+    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230599248171&table=1&productId=10230599239682":
+        ["SEGUNDO PISO - 202-204 & 216-218", "SEGUNDO PISO - 207-213", "SEGUNDO PISO - 205-206 & 214-215"],
 
     # NEW ORDER
     "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230527903288&table=1&productId=10230530537964":
