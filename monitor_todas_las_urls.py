@@ -80,6 +80,9 @@ def preparar_consola():
 
 URLS_A_MONITOREAR = [
 
+    # NEW ORDER
+    "https://tuboletapass4.checkout.tuboleta.com/selection/event/date?productId=10230530537964",
+
     # MALUMA DEL 5
     # "https://tbpg.checkout.tuboleta.com/selection/event/date?productId=10230621728548",
     # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704518&table=1&productId=10230621728548",
@@ -120,14 +123,6 @@ URLS_A_MONITOREAR = [
 
     # LA OREJA DE VAN GOGH
     "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230529413044",
-
-    # MARCO ANTONIO MEDELLIN
-    # "https://tuboletapass.checkout.tuboleta.com/selection/event/date?productId=10230519581504",
-    # "https://tuboletapass.checkout.tuboleta.com/selection/event/seat?perfId=10230519581622&productId=10230519581504",
-    "https://tuboletapass.checkout.tuboleta.com/selection/event/seat?perfId=10230519581622&table=1&productId=10230519581504",
-
-    # # MANÁ
-    # "https://www.ticketmaster.co/event/mana-2026-venta-general",
 
     # KAROL G DEL 4
     # "https://www.ticketmaster.co/event/karol-g-viajando-por-el-mundo-tropitour-venta-general",
@@ -172,6 +167,10 @@ URLS_A_MONITOREAR = [
 # Si está en el diccionario, solo se notificará si coincide con una de las localidades
 
 FILTROS_LOCALIDADES = {
+
+    # NEW ORDER
+    "https://tuboletapass4.checkout.tuboleta.com/selection/event/date?productId=10230530537964":
+        ["PLATEA"],
 
     # MALUMA DEL 5
     # "https://tbpg.checkout.tuboleta.com/selection/event/date?productId=10230621728548":
@@ -244,16 +243,6 @@ FILTROS_LOCALIDADES = {
     # FUCK NEWS bogotá
     "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230576245316":
         ["PLATEA", "218", "209", "301", "BOLETAS"],
-
-    # MARCO ANTONIO MEDELLIN
-    # "https://tuboletapass.checkout.tuboleta.com/selection/event/date?productId=10230519581504",
-    "https://tuboletapass.checkout.tuboleta.com/selection/event/seat?perfId=10230519581622&table=1&productId=10230519581504":
-    # "https://tuboletapass.checkout.tuboleta.com/selection/event/seat?perfId=10230519581622&productId=10230519581504":
-        ["GRADERIA", "NORTE", "SUR", "GRADERÍA PLATINO"],
-
-    # MANÁ
-    "https://www.ticketmaster.co/event/mana-2026-venta-general":
-        ['PLATEA A'],
 
     # CAMILO
     # "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230441698792&table=1&productId=10230441698670":
@@ -435,14 +424,14 @@ FILTROS_LOCALIDADES = {
 EXCLUIR_LOCALIDADES = {
 
     # DON OMAR: todo menos palcos (los nombres reales del catalogo llevan "Palco" o "Palcos")
-    "https://www.ticketmaster.co/event/don-omar-medellin-venta-general-fecha-2": ["palco", "KINGDOM", "Occidental"],
-    "https://www.ticketmaster.co/event/don-omar-medellin-venta-general": ["palco", "KINGDOM", "Occidental"],
+    "https://www.ticketmaster.co/event/don-omar-medellin-venta-general-fecha-2": ["palco", "KINGDOM"],
+    "https://www.ticketmaster.co/event/don-omar-medellin-venta-general": ["palco", "KINGDOM"],
     "https://www.ticketmaster.co/event/don-omar-cali-venta-general": ["palco", "KINGDOM"],
     "https://www.ticketmaster.co/event/don-omar-bogota-venta-general": ["palco", "KINGDOM"],
     "https://www.ticketmaster.co/event/don-omar-bogota-preventa-artista": ["palco", "KINGDOM"],
     "https://www.ticketmaster.co/event/don-omar-cali-preventa-artista": ["palco", "KINGDOM"],
-    "https://www.ticketmaster.co/event/don-omar-medellin-preventa-artista-fecha-2": ["palco", "KINGDOM", "Occidental"],
-    "https://www.ticketmaster.co/event/don-omar-medellin-preventa-artista": ["palco", "KINGDOM", "Occidental"],
+    "https://www.ticketmaster.co/event/don-omar-medellin-preventa-artista-fecha-2": ["palco", "KINGDOM"],
+    "https://www.ticketmaster.co/event/don-omar-medellin-preventa-artista": ["palco", "KINGDOM", "Occidental", "sur"],
 
 }
 
@@ -2132,9 +2121,9 @@ RESERVAR_TICKETMASTER = {
     "https://www.ticketmaster.co/event/don-omar-cali-preventa-artista":
         {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM"], "codigo": "TABOO"},
     "https://www.ticketmaster.co/event/don-omar-medellin-preventa-artista-fecha-2":
-        {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM", "Occidental"], "codigo": "BANDOLEROS"},
+        {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM"], "codigo": "BANDOLEROS"},
     "https://www.ticketmaster.co/event/don-omar-medellin-preventa-artista":
-        {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM", "Occidental"], "codigo": "TABOO"},
+        {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM", "Occidental", "sur"], "codigo": "TABOO"},
     "https://www.ticketmaster.co/event/don-omar-bogota-venta-general":
         {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM"]},
     "https://www.ticketmaster.co/event/don-omar-cali-venta-general":
@@ -2142,7 +2131,7 @@ RESERVAR_TICKETMASTER = {
     "https://www.ticketmaster.co/event/don-omar-medellin-venta-general-fecha-2":
         {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM", "Occidental"]},
     "https://www.ticketmaster.co/event/don-omar-medellin-venta-general":
-        {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM", "Occidental"]},
+        {"maximo": 4, "max_reservas": 8, "excluir": ["palco", "KINGDOM"]},
 
 }
 
@@ -2196,20 +2185,6 @@ RESERVAR_TUBOLETA = {
             "302", "304", "305", "307", "TRIBUNA",
             # "PLATEA"
         ],
-
-    # # MARCO ANTONIO MEDELLIN
-    # "https://tuboletapass.checkout.tuboleta.com/selection/event/seat?perfId=10230519581622&productId=10230519581504":
-    #     [
-    #         "NORTE", "SUR", "PLATA", "PLATINO", "GRADERIA",
-    #     ],
-
-    # MARCO ANTONIO MEDELLIN
-    "https://tuboletapass.checkout.tuboleta.com/selection/event/seat?perfId=10230519581622&table=1&productId=10230519581504":
-        {"sectores": ["GRADERIA", "NORTE", "SUR", "GRADERÍA PLATINO", "PLATA"], "maximo": 50, "completar": True},
-
-    # # MARCO ANTONIO BUCARA
-    # "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230544136188&table=1&productId=10230542860592":
-    #     {"sectores": ["NORTE", "SUR", "PLATINO"], "maximo": 50, "completar": True},
 
 }
 
