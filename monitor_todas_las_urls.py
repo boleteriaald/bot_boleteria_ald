@@ -83,9 +83,6 @@ URLS_A_MONITOREAR = [
     # BABYMONSTER
     "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230599248171&table=1&productId=10230599239682",
 
-    # NEW ORDER
-    "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230527903288&table=1&productId=10230530537964",
-
     # MALUMA DEL 5
     # "https://tbpg.checkout.tuboleta.com/selection/event/date?productId=10230621728548",
     # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704518&table=1&productId=10230621728548",
@@ -107,11 +104,16 @@ URLS_A_MONITOREAR = [
     #
     # "https://gencolvschl.checkout.tuboleta.com/selection/event/seat?perfId=10230606881035&productId=10230606880885&ot=0&table=1",
 
-    # ALCOLIRYCOZ
-    # "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230595471270",
+    # ALCOLIRYCOZ BOGOTÁ
+    "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230595471270",
     #
     # # ALCOLIRYCOZ PASALA
     # "https://pasala.checkout.tuboleta.com/selection/resale/item?performanceId=10230595823557",
+
+    # ALCOLIRYCOZ MEDELLIN
+    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230585830400&table=1&productId=10230585168563",
+
+    "https://pasala.checkout.tuboleta.com/selection/resale/item?performanceId=10230585830400",
 
     # SOLIS BUCARAMANGA
     # "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230542860592",
@@ -134,8 +136,11 @@ URLS_A_MONITOREAR = [
     # # KAROL G DEL 6
     # "https://www.ticketmaster.co/event/karol-g-viajando-por-el-mundo-tropitour-venta-general-tercera-fech#",
 
-    # CAMILO
+    # CAMILO 11
     "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230441698792&table=1&productId=10230441698670",
+
+    # CAMILO 12
+    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230552638487&table=1&productId=10230552638382",
 
     # DON OMAR MEDELLIN DEL 6
     "https://www.ticketmaster.co/event/don-omar-medellin-venta-general-fecha-2",
@@ -173,11 +178,7 @@ FILTROS_LOCALIDADES = {
 
     # BABYMONSTER
     "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230599248171&table=1&productId=10230599239682":
-    ["SEGUNDO PISO - 202-204 & 216-218", "SEGUNDO PISO - 207-213", "SEGUNDO PISO - 205-206 & 214-215"],
-
-    # NEW ORDER
-    "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230527903288&table=1&productId=10230530537964":
-        ["PLATEA"],
+        ["SEGUNDO PISO - 202-204 & 216-218", "SEGUNDO PISO - 207-213", "SEGUNDO PISO - 205-206 & 214-215"],
 
     # MALUMA DEL 5
     # "https://tbpg.checkout.tuboleta.com/selection/event/date?productId=10230621728548":
@@ -228,11 +229,11 @@ FILTROS_LOCALIDADES = {
     "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230576236247&table=1&productId=10230576236125":
         ["PLATEA", "SEGUNDO PISO"],
 
-    # ALCOLIRYCOZ
+    # ALCOLIRYCOZ BOGOTÁ
     "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230595471270":
         ["202", "206", "208", "302", "304", "305", "307", "PLATEA", "TRIBUNA"],
 
-    # ALCOLIRYCOZ PASALA
+    # ALCOLIRYCOZ PASALA BOGOTÁ
     "https://pasala.checkout.tuboleta.com/selection/resale/item?performanceId=10230595823557":
         [
             # "202",
@@ -240,6 +241,13 @@ FILTROS_LOCALIDADES = {
             # "305",
             # "PLATEA",
             "307", "TRIBUNA"],
+
+    # ALCOLIRYCOZ MEDELLIN
+    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230585830400&table=1&productId=10230585168563":
+        ["PLATEA"],
+
+    # "https://pasala.checkout.tuboleta.com/selection/resale/item?performanceId=10230585830400":
+    #     ["PLATEA"],
 
     # SOLIS BUCARAMANGA
     # "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230542860592":
@@ -251,10 +259,13 @@ FILTROS_LOCALIDADES = {
     "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230576245316":
         ["PLATEA", "218", "209", "301", "BOLETAS"],
 
-    # CAMILO
+    # CAMILO 11
     "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230441698792&table=1&productId=10230441698670":
         ["TRIBUNA", "PRIMERAS"],
-    #     ["PRIMERAS"],
+
+    # CAMILO 12
+    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230552638487&table=1&productId=10230552638382":
+        ["TRIBUNA", "PRIMERAS"],
 
     # DON OMAR: filtro por localidad, listo para usar. Quitar un '# ' a las lineas del evento y
     # comentar las localidades que no se quieran. Los palcos van doblemente comentados porque
