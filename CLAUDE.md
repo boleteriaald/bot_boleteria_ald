@@ -45,6 +45,17 @@ commits de `main` (ver README, "Actualización automática desde GitHub"). Conse
 - `SALIDA_SIN_URLS` (4) le dice al actualizador que no lo relance hasta el próximo commit.
 - `tests/test_actualizador.py` usa repositorios git reales en una carpeta temporal.
 
+**Elegir desde Telegram** (`eleccion_telegram.py`, pedido por Aldemar el 25-nov-2026): activo
+por defecto, salvo `ESCUCHAR_TELEGRAM = False` en `config.py` (así el PC de casa escucha sin
+tocar su `config.py`; en el del trabajo va `False`: dos oyentes del mismo bot dan 409), los avisos de Ticketmaster y Tuboleta-seat llevan un botón por localidad → cantidad → cola
+→ `atender_elecciones()` antes de cada URL → misma reserva que la automática, sin sus frenos
+(la pide la persona). Las peticiones extra a la boletera solo salen cuando la persona toca un
+botón. Tuboleta usa `exacta=True` para no confundir "PALCOS SPONSOR" con "PALCOS SPONSOR -
+INDIVIDUAL". **Verificado en vivo** (11-dic-2026, PC del trabajo, sin el monitor): toques,
+cantidad y reserva de Tuboleta (4 × PISO 3 de Alcolirykoz Medellín, nombre exacto) y de
+Ticketmaster (palco de Don Omar hasta el pago). Sin verificar: un aviso real del monitor con
+botones y el PC de casa (Python 3.14).
+
 Las pruebas están en `tests/` (unittest, sin dependencias nuevas) y se ejecutan con
 `python -m unittest discover -s tests -v`. Antes vivían en carpetas temporales y se
 perdieron dos veces: **cualquier prueba nueva va a `tests/`**.

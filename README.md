@@ -86,6 +86,13 @@ TELEGRAM_CHAT_ID = "tu ID de usuario, que te da @userinfobot"
 Escríbele al menos una vez a tu bot desde Telegram antes de usarlo; si no, no puede
 enviarte mensajes.
 
+Los botones para elegir qué reservar (ver "Elegir desde Telegram") están **activos por
+defecto**. En todo PC que **no** sea el que corre el monitor 24/7, apágalos:
+
+```python
+ESCUCHAR_TELEGRAM = False
+```
+
 ### 2. URLs a monitorear
 
 Se editan directamente en el script, en la lista `URLS_A_MONITOREAR`:
@@ -178,6 +185,41 @@ Reglas para que funcione:
   `actualizador.py`, se relanza solo.
 - Registro en `logs/actualizador.log`. Para que arranque con Windows, pon un acceso directo
   al `.bat` en la carpeta que abre `Win+R` → `shell:startup`.
+
+### Elegir desde Telegram qué reservar
+
+Salvo con `ESCUCHAR_TELEGRAM = False` en `config.py`, cada aviso de disponibilidad de **Ticketmaster**
+o de **Tuboleta** (página "Mejor sitio", `selection/event/seat`) trae un botón por localidad:
+
+1. Tocas la localidad → el bot pregunta cuántas boletas (1-4 en Ticketmaster; 1-10 en Tuboleta).
+2. Tocas la cantidad → queda en cola ("⏳ Reservaré…").
+3. Antes de la siguiente URL, el monitor la reserva en el Comet de reserva hasta la pantalla de
+   pago, igual que la reserva automática, y te manda el resultado.
+4. **Pagas tú** desde el escritorio remoto (abajo). El bot nunca paga ni toca medios de pago.
+
+- Los botones valen 30 min y se pierden si el monitor se reinicia: usa el del aviso más reciente.
+- Solo responde a tu chat (`TELEGRAM_CHAT_ID`).
+- Telegram entrega cada toque a un solo PC: si dos PC escuchan el mismo bot, se pisan (error 409
+  en el registro). Deja escuchando solo el de casa: en los demás, `ESCUCHAR_TELEGRAM = False`.
+- Es independiente de la reserva automática (`RESERVAR_TICKETMASTER`, `RESERVAR_TUBOLETA`), que
+  sigue igual.
+
+### Pagar desde el celular: escritorio remoto
+
+Para pagar la reserva (o resolver un "no eres un robot") sin estar frente al PC de casa, con
+**Escritorio remoto de Chrome** (gratis):
+
+1. En el PC de casa, abre `https://remotedesktop.google.com/access` (sirve Comet), entra con tu
+   cuenta de Google, pulsa **Configurar acceso remoto**, instala lo que descarga, ponle nombre al
+   equipo y un **PIN de al menos 6 dígitos**.
+2. En el celular, instala la app **Chrome Remote Desktop**, entra con la misma cuenta y toca el
+   equipo. Pide el PIN.
+3. Al llegar el "RESERVA LISTA - ENTRA A PAGAR", conéctate: la pestaña de pago está en el
+   **Comet de reserva** (puerto 9223). No toques el Comet del monitor ni su pestaña.
+
+- Activa la verificación en dos pasos de esa cuenta de Google: da acceso a tu PC.
+- El PC no debe suspenderse (Configuración → Sistema → Energía: "Nunca").
+- En el celular: pellizca para hacer zoom y usa el icono de teclado para escribir.
 
 ## Pruebas
 

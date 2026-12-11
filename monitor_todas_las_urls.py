@@ -6,6 +6,7 @@ import logging
 import os
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 from logging.handlers import RotatingFileHandler
@@ -19,9 +20,11 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.selenium_manager import SeleniumManager
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
-from telegram import Bot
+from telegram import Bot, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.error import TelegramError
 
+import config as configuracion_local
+import eleccion_telegram
 import reserva_eleventickets
 import reserva_ticketmaster
 import reserva_tuboleta
@@ -458,8 +461,8 @@ EXCLUIR_LOCALIDADES = {
 }
 
 
-async def enviar_telegram(mensaje):
-    """Envía un mensaje por Telegram (SIN LÍMITES)"""
+async def enviar_telegram(mensaje, botones=None):
+    """Envía un mensaje por Telegram (SIN LÍMITES). `botones`: [(texto, callback_data)], uno por fila."""
     try:
         bot = Bot(token=TELEGRAM_BOT_TOKEN)
 
@@ -469,10 +472,15 @@ async def enviar_telegram(mensaje):
         mensaje_limpio = mensaje.replace('[', '(').replace(']', ')')
 
         # Enviar mensaje
+        teclado = None
+        if botones:
+            teclado = InlineKeyboardMarkup(
+                [[InlineKeyboardButton(texto, callback_data=dato)] for texto, dato in botones])
         await bot.send_message(
             chat_id=TELEGRAM_CHAT_ID,
             text=mensaje_limpio,
-            parse_mode='HTML'  # Permite formato HTML
+            parse_mode='HTML',  # Permite formato HTML
+            reply_markup=teclado,
         )
 
         print(f"✓ Telegram enviado exitosamente")
@@ -488,7 +496,7 @@ async def enviar_telegram(mensaje):
         return False
 
 
-def enviar_notificacion(mensaje):
+def enviar_notificacion(mensaje, botones=None):
     """
     Envia una notificacion por el canal configurado (hoy, Telegram).
 
@@ -497,7 +505,7 @@ def enviar_notificacion(mensaje):
     try:
         # Se devuelve el resultado real del envio. Antes se devolvia True aunque
         # Telegram hubiera fallado, y el fallo quedaba invisible.
-        return asyncio.run(enviar_telegram(mensaje))
+        return asyncio.run(enviar_telegram(mensaje, botones))
     except Exception as e:
         print(f"✗ Error: {e}")
         log.exception("Error al enviar la notificacion")
@@ -1003,7 +1011,6 @@ try {
     return null;
 }
 """
-
 
 # Boton que de verdad abre la compra en la portada de un evento ("Ver entradas" o "Ver entrada" en
 # la cabecera, "Comprar entradas" en las portadas nuevas). Hay que exigir que sea VISIBLE: la
@@ -2248,7 +2255,8 @@ PERFIL_NAVEGADOR = os.path.join("C:" + os.sep, "selenium", "CometMonitorProfile"
 # (Program Files, PC de casa). Se usa la primera ruta que exista.
 RUTAS_NAVEGADOR = [
     os.path.join(os.environ.get("LOCALAPPDATA", ""), "Perplexity", "Comet", "Application", "comet.exe"),
-    os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Perplexity", "Comet", "Application", "comet.exe"),
+    os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Perplexity", "Comet", "Application",
+                 "comet.exe"),
 ]
 
 # Como maximo un relanzamiento de Comet cada 5 minutos durante una caida.
@@ -2799,7 +2807,7 @@ def intentar_reserva_tuboleta(driver, url, localidades_nuevas, nombre_evento):
     return reserva
 
 
-def _tuboleta_en_pestana(navegador, url, palabras, maximo, nombre_evento="Evento", total=None):
+def _tuboleta_en_pestana(navegador, url, palabras, maximo, nombre_evento="Evento", total=None, exacta=False):
     """
     reservar() de Tuboleta en una pestana nueva del navegador de reserva. Si algo entro al
     carrito (o no se sabe), la pestana se deja abierta; si fallo limpio, se cierra. Nunca lanza.
@@ -2822,7 +2830,7 @@ def _tuboleta_en_pestana(navegador, url, palabras, maximo, nombre_evento="Evento
                 f"🔗 {url}\n\n⏰ {time.strftime('%H:%M:%S')}")
 
         pagina = reserva_tuboleta.PaginaSelenium(navegador, url, navegar, al_verificar=al_verificar)
-        reserva = reserva_tuboleta.reservar(pagina, palabras, maximo=maximo, total=total)
+        reserva = reserva_tuboleta.reservar(pagina, palabras, maximo=maximo, total=total, exacta=exacta)
         cerrar = not reserva.ok and not reserva.conservar_pestana
     except Exception as e:
         log.exception(f"RESERVA Tuboleta: error inesperado | {url}")
@@ -3015,6 +3023,58 @@ ARCHIVO_REINICIO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rei
 # llegue un commit nuevo (relanzarlo cada minuto solo serviria para volver a salir).
 SALIDA_SIN_URLS = 4
 
+# Eleccion de localidad y cantidad desde Telegram (eleccion_telegram.py). Solo en el PC con
+# ESCUCHAR_TELEGRAM activo (por defecto: un PC sin la linea en config.py escucha). Con
+# ESCUCHAR_TELEGRAM = False en config.py, ELECTOR es None y nada cambia.
+ELECTOR = None
+
+
+def plataforma_elegible(url):
+    """Plataforma en la que se puede reservar una localidad elegida por Telegram, o None."""
+    if es_url_ticketmaster(url):
+        return "ticketmaster"
+    if es_url_tuboleta_asientos(url):
+        return "tuboleta"
+    return None
+
+
+def reservar_elegida(driver, eleccion):
+    """
+    Reserva lo elegido en Telegram (localidad y cantidad) y avisa del resultado. Nunca lanza.
+
+    Va por el mismo camino que la reserva automatica (pestana nueva en el Comet de reserva,
+    hasta la pantalla de pago), pero sin sus frenos: la ha pedido la persona.
+    """
+    url, localidad, cantidad, evento = eleccion.url, eleccion.localidad, eleccion.cantidad, eleccion.evento
+    log.warning(f"ELECCION: reservando {cantidad} x [{localidad}] | {url}")
+    print(f"\n   🎟️ Telegram pidió reservar {cantidad} de {localidad}")
+    try:
+        navegador, motivo = navegador_reserva(driver)
+        if eleccion.plataforma == "ticketmaster":
+            if navegador is None:
+                reserva = reserva_ticketmaster.Reserva(False, localidad, detalle=motivo)
+            else:
+                reserva = _reserva_en_pestana(navegador, url, [localidad], cantidad, None)
+            _avisar_reserva(reserva, evento, url)
+        else:
+            if navegador is None:
+                reserva = reserva_tuboleta.Reserva(False, detalle=motivo)
+            else:
+                reserva = _tuboleta_en_pestana(navegador, url, [localidad], cantidad, evento, exacta=True)
+            log.warning(f"RESERVA Tuboleta {'OK' if reserva.ok else 'FALLO'}: {reserva} | {url}")
+            enviar_notificacion(reserva_tuboleta.mensaje(reserva, evento, url, time.strftime('%H:%M:%S')))
+    except Exception as e:
+        log.exception(f"ELECCION: error inesperado reservando [{localidad}] | {url}")
+        enviar_notificacion(f"⚠️ NO PUDE RESERVAR {localidad}\n📌 {evento}\nError inesperado: {e}\n🔗 {url}")
+
+
+def atender_elecciones(driver):
+    """Reserva lo que se haya elegido en Telegram desde la ultima URL."""
+    if ELECTOR is None:
+        return
+    for eleccion in ELECTOR.pendientes():
+        reservar_elegida(driver, eleccion)
+
 
 def reinicio_pedido():
     return os.path.exists(ARCHIVO_REINICIO)
@@ -3055,6 +3115,7 @@ def monitorear_urls(driver):
             for idx, url in enumerate(URLS_A_MONITOREAR, 1):
                 print(f"\n[URL {idx}/{len(URLS_A_MONITOREAR)}]")
 
+                atender_elecciones(driver)
                 if reinicio_pedido():
                     guardar_estado(estado)
                     print("\nEl actualizador pidio reiniciar: el monitor se detiene para cargar la version nueva")
@@ -3201,7 +3262,17 @@ def monitorear_urls(driver):
                         print()
                         print(f"📱 Enviando Telegram...")
                         print(f"   Localidades en el aviso: {len(a_notificar)}")
-                        enviado = enviar_notificacion(mensaje)
+                        botones = None
+                        plataforma = plataforma_elegible(url_final)
+                        if ELECTOR is not None and plataforma:
+                            botones = ELECTOR.botones(
+                                url_final, plataforma,
+                                [l for l in a_notificar if MARCADOR_SIN_DETALLE not in l], nombre_evento)
+                        if botones:
+                            mensaje += "\n\n👇 Toca una localidad para que la reserve"
+                            enviado = enviar_notificacion(mensaje, botones=botones)
+                        else:
+                            enviado = enviar_notificacion(mensaje)
 
                         # Si no salio, se deshace el registro para reintentarlo en la
                         # ronda siguiente en vez de esperar al recordatorio de 10 min.
@@ -3505,6 +3576,10 @@ if __name__ == "__main__":
         # Comet no estaba abierto: se abre como lo haria iniciar_comet_monitor.bat
         lanzar_chrome()
     driver = conectar_chrome()
+    if driver and getattr(configuracion_local, "ESCUCHAR_TELEGRAM", True):
+        ELECTOR = eleccion_telegram.Elector(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID)
+        threading.Thread(target=ELECTOR.escuchar, daemon=True).start()
+        print("Telegram: escuchando botones para reservar (ESCUCHAR_TELEGRAM)")
     if driver:
         try:
             exito = monitorear_urls(driver)

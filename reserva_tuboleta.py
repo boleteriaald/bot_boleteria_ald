@@ -94,10 +94,14 @@ def _prioridad(nombre, claves):
     return None
 
 
-def ordenar_categorias(filas, sectores=None):
+def ordenar_categorias(filas, sectores=None, exacta=False):
     """
     Localidades con boletas a la venta, por prioridad: el orden de `sectores` (palabras) y,
     a igual prioridad, el de la pagina. Sin `sectores`, todas en el orden de la pagina.
+
+    Con `exacta` (localidad elegida por su nombre desde Telegram), una localidad que se llame
+    exactamente asi va antes que las que solo la contienen: "PALCOS SPONSOR" antes que
+    "PALCOS SPONSOR - INDIVIDUAL".
     """
     vistas = []
     for f in filas:
@@ -106,8 +110,9 @@ def ordenar_categorias(filas, sectores=None):
     if not sectores:
         return vistas
     claves = [_normalizar(s) for s in sectores if _normalizar(s)]
-    con_prioridad = [(_prioridad(c, claves), i, c) for i, c in enumerate(vistas)]
-    return [c for p, _, c in sorted(t for t in con_prioridad if t[0] is not None)]
+    con_prioridad = [(_prioridad(c, claves), not (exacta and _normalizar(c) in claves), i, c)
+                     for i, c in enumerate(vistas)]
+    return [c for p, _, _, c in sorted(t for t in con_prioridad if t[0] is not None)]
 
 
 def elegir_fila(filas, categoria):
@@ -194,7 +199,7 @@ def _resumen(tandas):
     return " + ".join(f"{c} x{n}" for c, n in suma.items())
 
 
-def reservar(pagina, sectores=None, maximo=None, reloj=time.time, total=None):
+def reservar(pagina, sectores=None, maximo=None, reloj=time.time, total=None, exacta=False):
     """
     Anade al carrito la mayor cantidad posible, por localidades en orden de prioridad.
 
@@ -205,6 +210,7 @@ def reservar(pagina, sectores=None, maximo=None, reloj=time.time, total=None):
       - Con `total`: sigue anadiendo hasta llegar a `total` boletas. Repite la MISMA localidad
         mientras acepte (PLATEA primero, como pidio Aldemar el 6-nov-2026) y solo cuando la
         rechaza pasa a la siguiente.
+    `exacta`: la localidad con ese nombre exacto va primero (ver ordenar_categorias).
     """
     limite = reloj() + TIEMPO_MAXIMO_RESERVA
     if not pagina.abrir():
@@ -212,7 +218,7 @@ def reservar(pagina, sectores=None, maximo=None, reloj=time.time, total=None):
         return Reserva(False, detalle="no se pudo abrir la seleccion de boletas" + (f": {motivo}" if motivo else ""),
                        conservar_pestana=bool(getattr(pagina, "conservar_pestana", False)))
     filas = pagina.filas()
-    categorias = ordenar_categorias(filas, sectores)
+    categorias = ordenar_categorias(filas, sectores, exacta)
     if not categorias:
         a_la_venta = ordenar_categorias(filas)
         if a_la_venta:
