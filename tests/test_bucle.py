@@ -62,6 +62,23 @@ class TestBucle(CasoMonitor):
         except KeyboardInterrupt:
             pass
 
+    def _reserva_con_sector_nuevo(self, modo_prueba):
+        self.m.MODO_PRUEBA = modo_prueba
+        self.m.URLS_A_MONITOREAR = [A]
+        self.m.RESERVAR_TICKETMASTER = {A: 4}
+        self.lecturas[A] = (["VIP"], [])
+        reservas = []
+        self.m.intentar_reserva = lambda driver, url, sectores, nombre: reservas.append(sectores)
+        self.correr(2)          # la ronda 1 se corta al guardar el aviso, antes de la reserva
+        return reservas
+
+    def test_modo_prueba_avisa_al_registro_pero_no_reserva(self):
+        self.assertEqual(self._reserva_con_sector_nuevo(True), [])
+        self.assertTrue(self.enviados)
+
+    def test_sin_modo_prueba_un_sector_nuevo_se_reserva(self):
+        self.assertEqual(self._reserva_con_sector_nuevo(False), [["VIP"]])
+
     def test_un_error_en_una_url_no_impide_revisar_las_siguientes(self):
         self.falla = {A}
         self.correr(1)

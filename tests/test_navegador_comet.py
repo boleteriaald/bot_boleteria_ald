@@ -1,6 +1,7 @@
 """El monitor abre y usa solo Comet, separado del Comet de reserva."""
 import io
 import json
+import types
 from unittest import mock
 
 from apoyo import CasoMonitor
@@ -19,6 +20,7 @@ class TestNavegadorDelMonitor(CasoMonitor):
 
     def test_lanzar_abre_comet_con_el_puerto_y_el_perfil_del_monitor(self):
         self.m.buscar_chrome = lambda: "comet.exe"
+        self.m.os = types.SimpleNamespace(name="nt")      # en Linux va por Popen (test_linux_y_prueba)
         with mock.patch.object(self.m.subprocess, "run") as correr:
             self.assertTrue(self.m.lanzar_chrome())
         orden = correr.call_args[0][0]

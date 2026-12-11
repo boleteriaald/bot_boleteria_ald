@@ -327,7 +327,12 @@ def enviar_notificacion(mensaje, botones=None):
     Envia una notificacion por el canal configurado (hoy, Telegram).
 
     Envuelve la funcion async para poder llamarla desde el bucle sincrono.
+    En MODO_PRUEBA no envia: deja el mensaje en el registro y lo da por entregado.
     """
+    if MODO_PRUEBA:
+        print("   🧪 MODO_PRUEBA: aviso no enviado (queda en el registro)")
+        log.info(f"MODO_PRUEBA: aviso no enviado | {mensaje}")
+        return True
     try:
         # Se devuelve el resultado real del envio. Antes se devolvia True aunque
         # Telegram hubiera fallado, y el fallo quedaba invisible.
@@ -457,12 +462,15 @@ def lanzar_chrome():
         print("   ✗ No se encontró comet.exe para relanzarlo")
         log.error("No se encontro comet.exe para relanzarlo")
         return False
+    argumentos = [ruta, f"--remote-debugging-port={PUERTO_DEPURACION}", f"--user-data-dir={PERFIL_NAVEGADOR}"]
     try:
-        subprocess.run(
-            ["cmd", "/c", "start", "", ruta,
-             f"--remote-debugging-port={PUERTO_DEPURACION}", f"--user-data-dir={PERFIL_NAVEGADOR}"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15, check=True,
-        )
+        if os.name == "nt":
+            subprocess.run(["cmd", "/c", "start", ""] + argumentos,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15, check=True)
+        else:
+            # Linux: sesion propia, para que siga abierto aunque se detenga el monitor
+            subprocess.Popen(argumentos, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
     except (OSError, subprocess.SubprocessError) as e:
         print(f"   ✗ No se pudo relanzar Comet: {e}")
         log.error(f"No se pudo relanzar Comet: {e}")
@@ -1993,6 +2001,19 @@ RUTAS_NAVEGADOR = [
     os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Perplexity", "Comet", "Application", "comet.exe"),
 ]
 
+# Ajustes por equipo en config.py, para otro sistema (un VPS con Linux) sin tocar el script:
+# NAVEGADOR (ruta del ejecutable, p. ej. /usr/bin/chromium), PERFIL_MONITOR (carpeta del perfil)
+# y CHROMEDRIVER (ruta del driver; en Linux ARM Selenium Manager no tiene driver que bajar).
+if getattr(configuracion_local, "NAVEGADOR", None):
+    RUTAS_NAVEGADOR.insert(0, configuracion_local.NAVEGADOR)
+PERFIL_NAVEGADOR = getattr(configuracion_local, "PERFIL_MONITOR", PERFIL_NAVEGADOR)
+CHROMEDRIVER = getattr(configuracion_local, "CHROMEDRIVER", None)
+
+# MODO_PRUEBA = True en config.py: lee y registra todo igual (mismo ritmo de peticiones),
+# pero no manda Telegram, no reserva ni escucha botones. Sirve para probar otro equipo
+# (el VPS) sin duplicar los avisos del PC de casa ni pelear con su oyente de Telegram.
+MODO_PRUEBA = bool(getattr(configuracion_local, "MODO_PRUEBA", False))
+
 # Como maximo un relanzamiento de Comet cada 5 minutos durante una caida.
 # Comet admite una sola instancia por perfil: si hay una abierta con el perfil
 # del monitor pero SIN el puerto de depuracion, cada relanzamiento solo abre otra
@@ -2176,7 +2197,7 @@ def _driver_en_puerto(puerto):
     """Engancha Selenium al navegador de ese puerto, con el driver de su version. Devuelve (driver, ruta)."""
     with urllib.request.urlopen(f"http://127.0.0.1:{puerto}/json/version", timeout=3) as r:
         version = json.load(r).get("Browser", "").split("/")[-1]
-    ruta = _chromedriver_para(version) or _descargar_chromedriver(version)
+    ruta = CHROMEDRIVER or _chromedriver_para(version) or _descargar_chromedriver(version)
     opciones = Options()
     opciones.add_experimental_option("debuggerAddress", f"127.0.0.1:{puerto}")
     servicio = Service(executable_path=ruta) if ruta else Service()
@@ -2930,7 +2951,7 @@ def monitorear_urls(driver):
                     # pasan el filtro de avisos (que puede ser otro), y lleva su propia
                     # deduplicacion para actuar solo ante sectores nuevos. Va DESPUES del aviso
                     # (sale en ~1 s); un recordatorio o un sector ya visto no vuelve a reservar.
-                    if url_final in RESERVAR_TICKETMASTER and es_url_ticketmaster(url_final):
+                    if not MODO_PRUEBA and url_final in RESERVAR_TICKETMASTER and es_url_ticketmaster(url_final):
                         candidatos = [d for d in disponibles if MARCADOR_SIN_DETALLE not in d]
                         nuevas_reserva, _, _ = localidades_a_notificar(
                             estado, url_final + CLAVE_RESERVA, candidatos)
@@ -2938,7 +2959,7 @@ def monitorear_urls(driver):
                             intentar_reserva(driver, url_final, nuevas_reserva, obtener_nombre_evento(driver))
 
                     # Tuboleta (solo URLs de RESERVAR_TUBOLETA): igual, ante localidades nuevas.
-                    if url_final in RESERVAR_TUBOLETA and es_url_tuboleta_asientos(url_final):
+                    if not MODO_PRUEBA and url_final in RESERVAR_TUBOLETA and es_url_tuboleta_asientos(url_final):
                         candidatos = [d for d in disponibles if MARCADOR_SIN_DETALLE not in d]
                         nuevas_reserva, _, _ = localidades_a_notificar(
                             estado, url_final + CLAVE_RESERVA, candidatos)
@@ -2949,7 +2970,7 @@ def monitorear_urls(driver):
                     # Lo mismo para Eleventickets: solo ante bloques recien habilitados. Un bloque
                     # que sigue habilitado no se reintenta en cada ronda (seria una peticion de
                     # reserva por ronda); vuelve a contar si se deshabilita y se rehabilita.
-                    if es_url_eleventickets(url_final) and _config_eleventickets(url_final):
+                    if not MODO_PRUEBA and es_url_eleventickets(url_final) and _config_eleventickets(url_final):
                         reintentar_tras_verificacion(driver, url_final, obtener_nombre_evento(driver))
                         candidatos = [d for d in disponibles if MARCADOR_SIN_DETALLE not in d]
                         nuevas_reserva, _, _ = localidades_a_notificar(
@@ -3192,7 +3213,10 @@ if __name__ == "__main__":
         # Comet no estaba abierto: se abre como lo haria iniciar_comet_monitor.bat
         lanzar_chrome()
     driver = conectar_chrome()
-    if driver and getattr(configuracion_local, "ESCUCHAR_TELEGRAM", True):
+    if MODO_PRUEBA:
+        print("🧪 MODO_PRUEBA: solo lectura y registro; sin Telegram, reservas ni botones")
+        log.warning("MODO_PRUEBA activo: sin Telegram, reservas ni botones")
+    if driver and not MODO_PRUEBA and getattr(configuracion_local, "ESCUCHAR_TELEGRAM", True):
         ELECTOR = eleccion_telegram.Elector(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID)
         threading.Thread(target=ELECTOR.escuchar, daemon=True).start()
         print("Telegram: escuchando botones para reservar (ESCUCHAR_TELEGRAM)")

@@ -221,6 +221,26 @@ Para pagar la reserva (o resolver un "no eres un robot") sin estar frente al PC 
 - El PC no debe suspenderse (Configuración → Sistema → Energía: "Nunca").
 - En el celular: pellizca para hacer zoom y usa el icono de teclado para escribir.
 
+### Otro equipo o Linux (VPS) y modo prueba
+
+Sin tocar el script, `config.py` de cada equipo puede cambiar el navegador, el perfil del
+monitor y el chromedriver. Sin estas líneas todo queda como en Windows con Comet:
+
+```python
+NAVEGADOR = "/usr/bin/chromium"            # ejecutable del navegador del monitor
+PERFIL_MONITOR = "/home/ubuntu/perfiles/monitor"
+CHROMEDRIVER = "/usr/bin/chromedriver"     # en Linux ARM es obligatorio: no hay driver que bajar
+MODO_PRUEBA = True
+```
+
+Con `MODO_PRUEBA = True` el monitor lee las mismas páginas al mismo ritmo y lo apunta todo en
+`logs/monitor.log` (cada aviso como `MODO_PRUEBA: aviso no enviado | …`), pero **no manda
+Telegram, no reserva y no escucha botones**; el actualizador tampoco avisa. Sirve para probar un
+equipo nuevo (p. ej. si la IP de un VPS sale bloqueada) mientras el PC de casa sigue avisando.
+
+Al quitar el modo prueba, borra antes el `estado_notificaciones.json` de ese equipo: las
+localidades vistas durante la prueba cuentan como ya avisadas y ya intentadas.
+
 ## Pruebas
 
 Las pruebas viven en `tests/` y usan `unittest`, que viene con Python. No leen tu

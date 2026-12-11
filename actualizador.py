@@ -78,10 +78,17 @@ def contexto_tls():
 
 
 def enviar_telegram(mensaje):
-    """Envia un mensaje con el bot del monitor. Nunca lanza: si falla, queda en el registro."""
+    """
+    Envia un mensaje con el bot del monitor. Nunca lanza: si falla, queda en el registro.
+    Con MODO_PRUEBA en config.py (otro equipo a prueba, p. ej. el VPS) no envia nada.
+    """
     try:
         sys.path.insert(0, RAIZ)
-        from config import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+        import config
+        if getattr(config, "MODO_PRUEBA", False):
+            log.info(f"MODO_PRUEBA: Telegram no enviado | {mensaje}")
+            return True
+        TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID = config.TELEGRAM_BOT_TOKEN, config.TELEGRAM_CHAT_ID
         datos = urllib.parse.urlencode({"chat_id": TELEGRAM_CHAT_ID, "text": mensaje[:4000]}).encode()
         url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
         with urllib.request.urlopen(url, data=datos, timeout=20, context=contexto_tls()):

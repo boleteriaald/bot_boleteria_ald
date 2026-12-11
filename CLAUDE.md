@@ -56,6 +56,13 @@ cantidad y reserva de Tuboleta (4 × PISO 3 de Alcolirykoz Medellín, nombre exa
 Ticketmaster (palco de Don Omar hasta el pago). Sin verificar: un aviso real del monitor con
 botones y el PC de casa (Python 3.14).
 
+**VPS con Linux** (pedido el 11-dic-2026; Oracle Always Free, ARM): `config.py` puede fijar
+`NAVEGADOR`, `PERFIL_MONITOR` y `CHROMEDRIVER` (en ARM Selenium Manager no baja drivers), y
+`lanzar_chrome()` usa `Popen` fuera de Windows. `MODO_PRUEBA = True` lee al mismo ritmo pero no
+manda Telegram (monitor ni actualizador), no reserva ni escucha botones: para medir si la IP de
+centro de datos sale bloqueada sin duplicar los avisos de casa. El código no se ha ejecutado aún
+en Linux; solo pruebas en Windows con dobles.
+
 Las pruebas están en `tests/` (unittest, sin dependencias nuevas) y se ejecutan con
 `python -m unittest discover -s tests -v`. Antes vivían en carpetas temporales y se
 perdieron dos veces: **cualquier prueba nueva va a `tests/`**.

@@ -47,11 +47,16 @@ class RelojSimulado:
         return time.strftime(formato, time.localtime(self.ahora))
 
 
-def cargar_monitor(carpeta):
-    """Carga una copia nueva del monitor apuntando estado y registro a `carpeta`."""
+def cargar_monitor(carpeta, **ajustes):
+    """
+    Carga una copia nueva del monitor apuntando estado y registro a `carpeta`.
+    `ajustes` van al config.py doble (p. ej. MODO_PRUEBA=True), antes de cargar el script.
+    """
     config = types.ModuleType("config")
     config.TELEGRAM_BOT_TOKEN = "token-de-prueba"
     config.TELEGRAM_CHAT_ID = "0"
+    for nombre, valor in ajustes.items():
+        setattr(config, nombre, valor)
     anterior = sys.modules.get("config")
     sys.modules["config"] = config
     try:
