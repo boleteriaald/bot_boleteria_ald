@@ -113,7 +113,7 @@ URLS_A_MONITOREAR = [
     # ALCOLIRYCOZ MEDELLIN
     "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230585830400&table=1&productId=10230585168563",
 
-    "https://pasala.checkout.tuboleta.com/selection/resale/item?performanceId=10230585830400",
+    # "https://pasala.checkout.tuboleta.com/selection/resale/item?performanceId=10230585830400",
 
     # SOLIS BUCARAMANGA
     # "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230542860592",
@@ -261,11 +261,15 @@ FILTROS_LOCALIDADES = {
 
     # CAMILO 11
     "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230441698792&table=1&productId=10230441698670":
-        ["TRIBUNA", "PRIMERAS"],
+        [
+            "TRIBUNA",
+            "PRIMERAS"],
 
     # CAMILO 12
     "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230552638487&table=1&productId=10230552638382":
-        ["TRIBUNA", "PRIMERAS"],
+        [
+            # "TRIBUNA",
+         "PRIMERAS"],
 
     # DON OMAR: filtro por localidad, listo para usar. Quitar un '# ' a las lineas del evento y
     # comentar las localidades que no se quieran. Los palcos van doblemente comentados porque
