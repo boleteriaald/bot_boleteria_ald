@@ -83,6 +83,25 @@ def preparar_consola():
 
 URLS_A_MONITOREAR = [
 
+    # # CEPEDA 14
+    # "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230613429262&table=1&productId=10230613429103",
+    # # CEPEDA 15
+    # "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230613429258&table=1&productId=10230613429101",
+    #
+    # # QUEENS OF THE STONE AGE
+    # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230643952683&table=1&productId=10230643952581",
+    #
+    # # TILL LINDEMANN
+    # "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230617171531&table=1&productId=10230619688846",
+    # ["PISO 2 - 207-213"],
+    #
+    # # TIGRES DEL NORTE
+    # "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230297307403&table=1&productId=10230295774593",
+    # ["ORIENTAL ALTA"],
+
+    # MAGO DE OZ
+    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230585148163&table=1&productId=10230585303498",
+
     # BABYMONSTER
     "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230599248171&table=1&productId=10230599239682",
 
@@ -103,9 +122,7 @@ URLS_A_MONITOREAR = [
 
     # HAMILTON AFROROCKSTAR (3-abr-2027). Pagina de fechas:
     # https://tuboletapass4.checkout.tuboleta.com/selection/event/date?productId=10230576236125
-    # "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230576236247&table=1&productId=10230576236125",
-    #
-    # "https://gencolvschl.checkout.tuboleta.com/selection/event/seat?perfId=10230606881035&productId=10230606880885&ot=0&table=1",
+    "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230576236247&table=1&productId=10230576236125",
 
     # ALCOLIRYCOZ BOGOTÁ
     "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230595471270",
@@ -113,37 +130,12 @@ URLS_A_MONITOREAR = [
     # # ALCOLIRYCOZ PASALA
     # "https://pasala.checkout.tuboleta.com/selection/resale/item?performanceId=10230595823557",
 
-    # ALCOLIRYCOZ MEDELLIN
-    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230585830400&table=1&productId=10230585168563",
-
-    # "https://pasala.checkout.tuboleta.com/selection/resale/item?performanceId=10230585830400",
-
-    # SOLIS BUCARAMANGA
-    # "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230542860592",
-    # "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230544136188&table=1&productId=10230542860592",
-
-    # VIVES PRUEBA
-    # "https://www.ticketmaster.co/event/carlos-vives-bucaramanga-venta-general",
-
     # FUCK NEWS
     "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230576245316",
     # "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230576236233&table=1&productId=10230576245316",
 
     # LA OREJA DE VAN GOGH
     "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230529413044",
-
-    # KAROL G DEL 4
-    # "https://www.ticketmaster.co/event/karol-g-viajando-por-el-mundo-tropitour-venta-general",
-    # # KAROL G DEL 5
-    # "https://www.ticketmaster.co/event/karol-g-viajando-por-el-mundo-tropitour-venta-general-segunda-fecha#",
-    # # KAROL G DEL 6
-    # "https://www.ticketmaster.co/event/karol-g-viajando-por-el-mundo-tropitour-venta-general-tercera-fech#",
-
-    # CAMILO 11
-    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230441698792&table=1&productId=10230441698670",
-
-    # CAMILO 12
-    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230552638487&table=1&productId=10230552638382",
 
     # DON OMAR MEDELLIN DEL 6
     "https://www.ticketmaster.co/event/don-omar-medellin-venta-general-fecha-2",
@@ -178,6 +170,10 @@ URLS_A_MONITOREAR = [
 # Si está en el diccionario, solo se notificará si coincide con una de las localidades
 
 FILTROS_LOCALIDADES = {
+
+    # MAGO DE OZ
+    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230585148163&table=1&productId=10230585303498":
+        ["PLATEA", "TRIBUNA", "SEGUNDO PISO"],
 
     # BABYMONSTER
     "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230599248171&table=1&productId=10230599239682":
@@ -245,34 +241,9 @@ FILTROS_LOCALIDADES = {
             # "PLATEA",
             "307", "TRIBUNA"],
 
-    # ALCOLIRYCOZ MEDELLIN
-    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230585830400&table=1&productId=10230585168563":
-        ["PLATEA"],
-
-    # "https://pasala.checkout.tuboleta.com/selection/resale/item?performanceId=10230585830400":
-    #     ["PLATEA"],
-
-    # SOLIS BUCARAMANGA
-    # "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230542860592":
-    #     ["SUR", "NORTE"],
-    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230544136188&table=1&productId=10230542860592":
-        ["SUR", "NORTE", "PLATINO"],
-
     # FUCK NEWS bogotá
     "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230576245316":
         ["PLATEA", "218", "209", "301", "BOLETAS"],
-
-    # CAMILO 11
-    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230441698792&table=1&productId=10230441698670":
-        [
-            "TRIBUNA",
-            "PRIMERAS"],
-
-    # CAMILO 12
-    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230552638487&table=1&productId=10230552638382":
-        [
-            # "TRIBUNA",
-         "PRIMERAS"],
 
     # DON OMAR: filtro por localidad, listo para usar. Quitar un '# ' a las lineas del evento y
     # comentar las localidades que no se quieran. Los palcos van doblemente comentados porque
@@ -2210,10 +2181,6 @@ RESERVAR_TUBOLETA = {
     # BABYMONSTER
     "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230599248171&table=1&productId=10230599239682":
         ["SEGUNDO PISO - 202-204 & 216-218", "SEGUNDO PISO - 207-213", "SEGUNDO PISO - 205-206 & 214-215"],
-
-    # NEW ORDER
-    "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230527903288&table=1&productId=10230530537964":
-        ["PLATEA"],
 
     # MALUMA DEL 5
     "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704518&table=1&productId=10230621728548":
