@@ -136,6 +136,14 @@ def _normalizar(texto):
     return " ".join(texto.split())
 
 
+# Localidades que se venden enteras: una sola unidad ya es para varias personas.
+RE_SE_VENDE_ENTERA = re.compile(r"\b(palcos?|suites?|mesas?|box(es)?)\b")
+
+
+def se_vende_entera(nombre):
+    return bool(RE_SE_VENDE_ENTERA.search(_normalizar(nombre)))
+
+
 def _avanzo(t, antes):
     """
     La seleccion paso: boletas listadas ("Cambiar tarifa") o directamente una pantalla posterior.

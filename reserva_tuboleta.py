@@ -43,7 +43,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
-from reserva_ticketmaster import _normalizar
+from reserva_ticketmaster import _normalizar, se_vende_entera
 
 ESPERA_PASO = 15               # Segundos maximos esperando la tabla de localidades
 ESPERA_COMPRA = 30             # Segundos para la respuesta de "Anadir al carrito"
@@ -128,10 +128,10 @@ def _rechazos(intentos):
     return sum(1 for i in intentos if "rechazada" in i)
 
 
-def _reservar_categoria(pagina, categoria, techo, intentos, limite, reloj, compra=None):
+def _reservar_categoria(pagina, categoria, techo, intentos, limite, reloj, compra=None, minimo=1):
     """
     Una tanda en una localidad: la mayor cantidad que deje (como mucho `techo`), bajando de una
-    en una si la rechaza. Devuelve (Reserva o None, parar_todo). En `compra` se apunta el tope
+    en una si la rechaza, hasta `minimo`. Devuelve (Reserva o None, parar_todo). En `compra` se apunta el tope
     por compra del evento si Tuboleta lo dice.
     """
     compra = {} if compra is None else compra
@@ -147,8 +147,10 @@ def _reservar_categoria(pagina, categoria, techo, intentos, limite, reloj, compr
         if fila is None:
             intentos.append(f"{categoria}: ya no aparece a la venta")
             return None, False
-        opciones = [o for o in fila["opciones"] if techo is None or o <= techo]
+        opciones = [o for o in fila["opciones"] if (techo is None or o <= techo) and o >= minimo]
         if not opciones:
+            if minimo > 1:
+                intentos.append(f"{categoria}: no hay {minimo} boletas")
             return None, False
         n = max(opciones)
         pedidas = pedidas or n
@@ -199,7 +201,7 @@ def _resumen(tandas):
     return " + ".join(f"{c} x{n}" for c, n in suma.items())
 
 
-def reservar(pagina, sectores=None, maximo=None, reloj=time.time, total=None, exacta=False):
+def reservar(pagina, sectores=None, maximo=None, reloj=time.time, total=None, exacta=False, minimo=1):
     """
     Anade al carrito la mayor cantidad posible, por localidades en orden de prioridad.
 
@@ -211,6 +213,8 @@ def reservar(pagina, sectores=None, maximo=None, reloj=time.time, total=None, ex
         mientras acepte (PLATEA primero, como pidio Aldemar el 6-nov-2026) y solo cuando la
         rechaza pasa a la siguiente.
     `exacta`: la localidad con ese nombre exacto va primero (ver ordenar_categorias).
+    `minimo`: no quedarse con menos boletas que estas (no cuenta para palcos, que se venden
+    enteros, ni para completar `total` cuando ya hay boletas en el carrito).
     """
     limite = reloj() + TIEMPO_MAXIMO_RESERVA
     if not pagina.abrir():
@@ -241,7 +245,9 @@ def reservar(pagina, sectores=None, maximo=None, reloj=time.time, total=None, ex
                 intentos.append(f"{categoria}: no se pudo volver a la tabla para otra tanda")
                 parar = True
                 break
-            parte, parar = _reservar_categoria(pagina, categoria, techo, intentos, limite, reloj, compra)
+            al_menos = 1 if conseguido or se_vende_entera(categoria) else minimo
+            parte, parar = _reservar_categoria(pagina, categoria, techo, intentos, limite, reloj, compra,
+                                               al_menos)
             if not parte:
                 break
             conseguido = _sumar(conseguido, parte)

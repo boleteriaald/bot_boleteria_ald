@@ -108,6 +108,19 @@ resolver. No bajar ese umbral a 1.
 Configuración vigente: aviso al aparecer, recordatorio cada 10 minutos mientras siga
 disponible, sin aviso cuando se agota.
 
+**Excepción pedida por Aldemar (14-dic-2026): una boleta suelta no interesa.** Con menos de
+`MINIMO_BOLETAS` (2; `MINIMO_POR_URL` por evento) una localidad cuenta como agotada: ni aviso ni
+reserva automática, y avisa como nueva al llegar a 2. Sale de la página ya leída, sin visitas extra:
+
+- Tuboleta "Mejor sitio": el tope del selector de cantidad **sí refleja lo que queda** (BabyMonster,
+  SEGUNDO PISO 207-213 con una libre: opciones 0 y 1; PLATEA, 0-6). Verificado en vivo.
+- Ticketmaster: `rates[].max` del catálogo (0 agotado, 4 normal, 10 en palcos). Un sector con `max` 1
+  aún no se ha visto en vivo.
+- Sin dato (fechas de Tuboleta, Pásala, TaquillaLive) se avisa igual. Palcos, suites, mesas y boxes
+  no se descartan: se venden enteros (`se_vende_entera()`).
+- La reserva automática tampoco se queda con 1 (`minimo`); la elegida por Telegram sí puede pedir 1.
+- **No se sabe si están juntas**: ninguna de las dos páginas lo dice antes de añadirlas.
+
 ## Ritmo de peticiones: no aumentarlo nunca
 
 La configuración actual —una visita por URL y ronda, en secuencia, con espera fija
@@ -490,6 +503,34 @@ al carrito" y, si la rechaza, prueba con una menos hasta 1. Para ahí: nunca pag
   50. El bot no lo reconocía y bajaba 10 → 1 en cada localidad (más de 10 POST perdidos por intento).
   Ahora `RE_MAXIMO_PERMITIDO` lee N: si cabe algo (N − cesta) prueba con eso una vez y para; si no,
   para y lo dice en el Telegram. Ojo: la cesta cuenta boletas de **todos** los eventos que tenga.
+
+## Sectores sueltos en Tuboleta: lo que ya se sabe
+
+`sectores_tuboleta.py` + `SECTORES_TUBOLETA` (pedido por Aldemar el 14-dic-2026: "solo el 306, no
+el bloque 305-315"). Leído en vivo en Maluma (Movistar Arena):
+
+- La tabla "Mejor sitio" da la cantidad **por bloque**. Su desplegable "Preferencia" lista solo los
+  sectores con boletas, pero sin cantidad, y no sale si queda uno solo (BabyMonster 207-213).
+- El **plano** (misma URL sin `table=1`) recibe `/tnwr/v1/seatmap/availability` con la cantidad
+  exacta de cada sector. Pedirla aparte da 400 (falta una cabecera del plano): se lee la respuesta
+  que ya recibió la página, por el registro de red (`goog:loggingPrefs`), sin inyectar nada.
+- Esas URLs abren el plano **en lugar de** la tabla: una carga por ronda, como siempre, aunque el
+  plano tarda más (~17 s frente a ~7) y la página pide sus propios datos del mapa.
+- No llevan botones. Con la URL también en `RESERVAR_TUBOLETA` (pedido ese mismo día para BabyMonster y
+  el tercer piso de Maluma) se reserva en el **bloque** donde el plano vio un sector con el mínimo, por
+  nombre exacto; la tabla no garantiza el sector (habría que usar "Preferencia", sin probar). La
+  deduplicación es por bloque: por sector, cada movimiento dispararía otra reserva. No usarlo para un
+  sector suelto (206, 306). **Desactivada el mismo día** (entradas de `RESERVAR_TUBOLETA` comentadas):
+  Aldemar quiere solo avisos hasta pulirla. Primera prueba real (16:46, aún sin `maximo`): Maluma 5 añadió
+  10 de golpe; Maluma 6 y 7, justo después, "sin respuesta de 'Añadir al carrito' en 30s" (igual que
+  BabyMonster a las 15:09). Causa sin ver.
+- **Pásala, pendiente** (leído el 14-dic-2026, sin programar): `GET /ajax/resale/freeSeats` da cada asiento
+  con `blockName`, `row`, `number`, `seatCategory` y `amount` (pesos × 1000); números seguidos =
+  asientos vecinos (comprobado con las coordenadas). Con pocos asientos la página lo pide sola (Hamilton);
+  con muchos (Maluma) hay que pedirlo aparte desde la página: una petición más por ronda, sin aprobar aún.
+  `blockInfo`, en el HTML, ya dice qué sectores tienen algo. BabyMonster da error en Pásala.
+- El servidor depende del evento (14-dic-2026): Maluma abre en `tbpg` y `tuboletapass4` con las mismas
+  boletas; BabyMonster solo en `tbpgpal` (en `tuboletapass4`, "Página de error").
 
 ## Eleventickets (Final Sudamericana): lo que ya se sabe
 

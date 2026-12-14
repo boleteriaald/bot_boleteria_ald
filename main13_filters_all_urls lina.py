@@ -26,6 +26,7 @@ from telegram.error import TelegramError
 import reserva_eleventickets
 import reserva_ticketmaster
 import reserva_tuboleta
+import sectores_tuboleta
 import eleccion_telegram
 import config as configuracion_local
 from config import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
@@ -285,6 +286,69 @@ FILTROS_LOCALIDADES = {
          "CAT3 - Norte", "CAT3 - Sur"],
 
 }
+
+
+# Boletas que debe poder comprar una localidad de una vez para que se avise y se reserve sola
+# (pedido el 14-dic-2026: una boleta suelta no interesa). La cantidad sale de la pagina que ya se
+# leyo: en Tuboleta "Mejor sitio", el tope del selector "Cantidad de boletas" (BabyMonster, con una
+# libre, solo ofrecia 0 y 1); en Ticketmaster, el `max` de la tarifa en el catalogo. Donde la
+# pagina no dice la cantidad (fechas de Tuboleta, Pasala, TaquillaLive) se avisa como siempre. No
+# dice si los asientos estan juntos. 1 = avisar tambien de las sueltas.
+MINIMO_BOLETAS = 2
+# Otro minimo para una URL concreta: {"https://...": 4}
+MINIMO_POR_URL = {
+
+}
+
+
+# Sectores sueltos de Tuboleta "Mejor sitio" (pedido el 14-dic-2026). FILTROS_LOCALIDADES compara con
+# el nombre del BLOQUE: "305" casa con "TERCER PISO (305-315)" y avisa de cualquiera de ellos, y
+# "306" o "206" no casan con nada. Aqui se pide el sector, y se avisa si ESE tiene MINIMO_BOLETAS:
+#   "306"      solo el 306
+#   "305-315"  cualquiera de ese rango que tenga el minimo el solo (no suma 1 de uno y 1 de otro)
+#   "PLATEA"   los bloques cuyo nombre contenga la palabra
+# En estas URLs no cuentan FILTROS_LOCALIDADES ni EXCLUIR_LOCALIDADES, ni llevan botones. Si ademas estan
+# en RESERVAR_TUBOLETA se reserva en el BLOQUE del sector (Tuboleta elige los asientos, quiza de otro
+# sector): alli van nombres de bloque ("TERCER PISO"), no un sector suelto. La clave es la misma
+# URL de URLS_A_MONITOREAR (seat?perfId=...&table=1).
+SECTORES_TUBOLETA = {
+
+}
+_QUEDAN = {}  # (url, localidad) -> boletas en la ultima lectura, para decirlo en el aviso
+
+
+def minimo_boletas(url):
+    return MINIMO_POR_URL.get(url, MINIMO_BOLETAS)
+
+
+def localidades_sueltas(maximos, url):
+    """
+    Nombres que no llegan al minimo de boletas de la URL. `maximos` es {nombre: boletas que deja
+    comprar la pagina, o None si no lo dice}. Sin dato no se descarta nada, ni tampoco lo que se
+    vende entero: un palco es una sola unidad aunque sea de 10 personas.
+    """
+    minimo = minimo_boletas(url)
+    sueltas = [nombre for nombre, maximo in maximos.items()
+               if maximo and maximo < minimo and not reserva_ticketmaster.se_vende_entera(nombre)]
+    if sueltas:
+        print(f"   Con menos de {minimo} boletas, no se avisa: {', '.join(sueltas)}")
+        log.info(f"MENOS DE {minimo} BOLETAS, no se avisa ni se reserva: {sueltas} | {url}")
+    return sueltas
+
+
+def maximos_tuboleta(driver):
+    """{localidad normalizada: boletas que ofrece su selector}, de la tabla ya cargada. {} si no hay."""
+    try:
+        filas = driver.execute_script(reserva_tuboleta.JS_FILAS) or []
+        maximos = {}
+        for fila in filas:
+            if fila["opciones"] and not fila["agotada"]:
+                nombre = normalizar_nombre(fila["categoria"])
+                maximos[nombre] = max(maximos.get(nombre, 0), *fila["opciones"])
+        return maximos
+    except Exception as e:
+        log.warning(f"Tuboleta: no se pudo leer la cantidad de boletas ({type(e).__name__})")
+        return {}
 
 
 async def enviar_telegram(mensaje, botones=None):
@@ -817,8 +881,12 @@ try {
                     if (n) { libres.push(n); }
                 }
             });
+            // Tope de boletas por compra del sector (el mayor de sus tarifas); null si no consta.
+            var topes = (sector.rates || []).map(function (r) { return r ? r.max : null; });
+            var conTope = topes.length > 0 && topes.every(function (t) { return typeof t === 'number'; });
             salida.push({
                 nombre: nombre,
+                maximo: conTope ? Math.max.apply(null, topes) : null,
                 disponible: libres.length > 0,
                 secciones: libres,
                 totalSecciones: secciones.length
@@ -887,6 +955,11 @@ def verificar_disponibilidad_ticketmaster(driver, url):
 
         if datos and datos.get("sectores"):
             sectores = datos["sectores"]
+            sueltas = localidades_sueltas(
+                {s["nombre"]: s.get("maximo") for s in sectores if s["disponible"]}, url)
+            for s in sectores:
+                if s["nombre"] in sueltas:
+                    s["disponible"] = False
             disponibles = [s["nombre"] for s in sectores if s["disponible"]]
             agotadas = [s["nombre"] for s in sectores if not s["disponible"]]
 
@@ -1760,6 +1833,29 @@ def es_url_busqueda_pasala(url):
     return "pasala.checkout.tuboleta.com/list/resaleProducts" in url
 
 
+def verificar_sectores_tuboleta(driver, url):
+    """Sectores de SECTORES_TUBOLETA[url] con boletas, leidos del plano (ver sectores_tuboleta.py)."""
+    pedidos = SECTORES_TUBOLETA[url]
+    try:
+        print(f"\n→ Navegando al plano de: {url}")
+        datos = sectores_tuboleta.leer_plano(driver, url, navegar, time)
+        if datos is None:
+            print("   El plano no dio la disponibilidad")
+            log.warning(f"Tuboleta: el plano no dio la disponibilidad por sector | {url}")
+            return [], [], url
+        cantidades, sin_boletas = sectores_tuboleta.boletas_por_sector(datos, pedidos)
+        sueltas = localidades_sueltas(cantidades, url)
+        disponibles = [loc for loc in cantidades if loc not in sueltas]
+        for loc in disponibles:
+            _QUEDAN[(url, loc)] = cantidades[loc]
+        print(f"   Sectores pedidos: {', '.join(pedidos)} | con boletas: {cantidades or 'ninguno'}")
+        return disponibles, sueltas + sin_boletas, url
+    except Exception as e:
+        print(f"✗ Error: {e}")
+        log.exception(f"Error leyendo sectores de Tuboleta: {url}")
+        return [], [], url
+
+
 def contar_localidades_disponibles(driver, url):
     """
     Cuenta las localidades disponibles en una URL
@@ -1831,9 +1927,26 @@ def contar_localidades_disponibles(driver, url):
                 log.exception("Error inesperado procesando una fila de localidad")
                 continue
 
+        # Respaldo: la tabla esta en la pagina pero sus textos salieron vacios. Visto el 14-dic-2026 en
+        # las primeras rondas tras arrancar (BabyMonster, Mago de Oz y Hamilton, con 7 y 8 filas); no
+        # se reprodujo y la causa no se conoce. JS_FILAS lee el documento, no lo que se ve.
+        if not localidades_disponibles and not localidades_agotadas and not es_url_producto:
+            filas_tabla = driver.execute_script(reserva_tuboleta.JS_FILAS) or []
+            for fila in filas_tabla:
+                (localidades_agotadas if fila["agotada"] else localidades_disponibles).append(fila["categoria"])
+            if filas_tabla:
+                log.warning(f"Tuboleta: texto vacio, leidas {len(filas_tabla)} filas del documento | {url}")
+
         # Eliminar duplicados
         localidades_disponibles = list(dict.fromkeys(localidades_disponibles))
         localidades_agotadas = list(dict.fromkeys(localidades_agotadas))
+
+        # Boletas sueltas: cuentan como agotadas, asi avisan como nuevas en cuanto haya mas.
+        maximos = maximos_tuboleta(driver) if localidades_disponibles and not es_url_producto else {}
+        sueltas = localidades_sueltas(
+            {loc: maximos.get(normalizar_nombre(loc)) for loc in localidades_disponibles}, url)
+        localidades_disponibles = [loc for loc in localidades_disponibles if loc not in sueltas]
+        localidades_agotadas += [loc for loc in sueltas if loc not in localidades_agotadas]
 
         print(f"✓ Se encontraron {len(localidades_disponibles)} localidades disponibles")
 
@@ -2200,6 +2313,9 @@ def _driver_en_puerto(puerto):
     ruta = CHROMEDRIVER or _chromedriver_para(version) or _descargar_chromedriver(version)
     opciones = Options()
     opciones.add_experimental_option("debuggerAddress", f"127.0.0.1:{puerto}")
+    if SECTORES_TUBOLETA and puerto == PUERTO_DEPURACION:
+        # Registro de red del navegador: de ahi sale la respuesta del plano
+        opciones.set_capability("goog:loggingPrefs", {"performance": "ALL"})
     servicio = Service(executable_path=ruta) if ruta else Service()
     driver = webdriver.Chrome(service=servicio, options=opciones)
     # Ningun execute_script puede bloquear el bucle indefinidamente:
@@ -2245,7 +2361,7 @@ def navegador_reserva(driver_monitor):
     return nuevo, None
 
 
-def _reserva_en_pestana(navegador, url, sectores, maximo, palabras, excluir=()):
+def _reserva_en_pestana(navegador, url, sectores, maximo, palabras, excluir=(), minimo=1):
     """
     Una reserva en una pestana nueva del navegador de reserva; devuelve la Reserva.
 
@@ -2263,7 +2379,7 @@ def _reserva_en_pestana(navegador, url, sectores, maximo, palabras, excluir=()):
         pagina.excluir_secciones = set(excluir)
         config = RESERVAR_TICKETMASTER.get(url)
         pagina.codigo = config.get("codigo", "") if isinstance(config, dict) else ""
-        reserva = reserva_ticketmaster.reservar(pagina, sectores, maximo=maximo)
+        reserva = reserva_ticketmaster.reservar(pagina, sectores, maximo=maximo, minimo=min(minimo, maximo))
         cerrar = not reserva.ok and not reserva.retenidas and not reserva.conservar_pestana
     except Exception as e:
         log.exception(f"RESERVA: error inesperado | {url}")
@@ -2321,7 +2437,8 @@ def _reservar_varias(navegador, url, sectores, maximo, max_reservas, palabras, n
             print(f"   🎟️ Reservando {maximo} boleta(s) de {sector} ({exitos + 1}/{max_reservas})...")
             log.warning(f"RESERVA: intentando [{sector}] (max {maximo}, {exitos}/{max_reservas} listas, "
                         f"secciones ya hechas {sorted(excluidas)}) | {url}")
-            reserva = _reserva_en_pestana(navegador, url, [sector], maximo, palabras, excluidas)
+            reserva = _reserva_en_pestana(navegador, url, [sector], maximo, palabras, excluidas,
+                                          minimo=minimo_boletas(url))
 
             if reserva.sin_mas_secciones and not reserva.ok:
                 # Ya no quedaba ninguna seccion por reservar en este sector: no es un fallo,
@@ -2399,7 +2516,7 @@ def intentar_reserva(driver, url, sectores, nombre_evento):
         return _reservar_varias(navegador, url, sectores, maximo, max_reservas, palabras, nombre_evento)
 
     print(f"   🎟️ Reservando {maximo} boleta(s) en una pestaña nueva...")
-    reserva = _reserva_en_pestana(navegador, url, sectores, maximo, palabras)
+    reserva = _reserva_en_pestana(navegador, url, sectores, maximo, palabras, minimo=minimo_boletas(url))
     if reserva.ok or reserva.retenidas:
         _ULTIMA_RESERVA[url] = time.time()
     _avisar_reserva(reserva, nombre_evento, url)
@@ -2432,6 +2549,12 @@ def intentar_reserva_tuboleta(driver, url, localidades_nuevas, nombre_evento):
             log.info(
                 f"RESERVA Tuboleta: ninguna localidad nueva coincide con {palabras}: {localidades_nuevas[:10]} | {url}")
             return None
+    por_sector = url in SECTORES_TUBOLETA
+    if por_sector:
+        # Solo los bloques donde el plano vio un sector con el minimo: otro que case puede tener
+        # solo boletas sueltas en sectores distintos. Se conserva la prioridad de la configuracion.
+        palabras = reserva_tuboleta.ordenar_categorias(
+            [{"categoria": l, "opciones": [1]} for l in localidades_nuevas], palabras)
     # Mismo freno que en Ticketmaster: si el aviso fallo, la localidad vuelve a ser "nueva".
     if time.time() - _ULTIMA_RESERVA.get(url, 0) < INTERVALO_RECORDATORIO:
         print("   🎟️ Ya se añadió al carrito hace poco en este evento; no se repite")
@@ -2444,7 +2567,8 @@ def intentar_reserva_tuboleta(driver, url, localidades_nuevas, nombre_evento):
         reserva = reserva_tuboleta.Reserva(False, detalle=motivo)
     else:
         print("   🎟️ Añadiendo boletas al carrito de Tuboleta en una pestaña nueva...")
-        reserva = _tuboleta_en_pestana(navegador, url, palabras, maximo, nombre_evento, total)
+        reserva = _tuboleta_en_pestana(navegador, url, palabras, maximo, nombre_evento, total,
+                                       exacta=por_sector, minimo=minimo_boletas(url))
     if reserva.ok:
         _ULTIMA_RESERVA[url] = time.time()
     resultado = "OK" if reserva.ok else "FALLO"
@@ -2457,7 +2581,8 @@ def intentar_reserva_tuboleta(driver, url, localidades_nuevas, nombre_evento):
     return reserva
 
 
-def _tuboleta_en_pestana(navegador, url, palabras, maximo, nombre_evento="Evento", total=None, exacta=False):
+def _tuboleta_en_pestana(navegador, url, palabras, maximo, nombre_evento="Evento", total=None, exacta=False,
+                         minimo=1):
     """
     reservar() de Tuboleta en una pestana nueva del navegador de reserva. Si algo entro al
     carrito (o no se sabe), la pestana se deja abierta; si fallo limpio, se cierra. Nunca lanza.
@@ -2480,7 +2605,8 @@ def _tuboleta_en_pestana(navegador, url, palabras, maximo, nombre_evento="Evento
                 f"🔗 {url}\n\n⏰ {time.strftime('%H:%M:%S')}")
 
         pagina = reserva_tuboleta.PaginaSelenium(navegador, url, navegar, al_verificar=al_verificar)
-        reserva = reserva_tuboleta.reservar(pagina, palabras, maximo=maximo, total=total, exacta=exacta)
+        reserva = reserva_tuboleta.reservar(pagina, palabras, maximo=maximo, total=total, exacta=exacta,
+                                            minimo=minimo)
         cerrar = not reserva.ok and not reserva.conservar_pestana
     except Exception as e:
         log.exception(f"RESERVA Tuboleta: error inesperado | {url}")
@@ -2682,6 +2808,8 @@ ELECTOR = None
 
 def plataforma_elegible(url):
     """Plataforma en la que se puede reservar una localidad elegida por Telegram, o None."""
+    if url in SECTORES_TUBOLETA:
+        return None
     if es_url_ticketmaster(url):
         return "ticketmaster"
     if es_url_tuboleta_asientos(url):
@@ -2810,6 +2938,9 @@ def monitorear_urls(driver):
                         disponibles, agotadas, url_final = verificar_disponibilidad_eleventickets(driver, url)
                         tipo = 'Eleventickets'
                         revisar_botones_login(driver, url_final)
+                    elif url in SECTORES_TUBOLETA:
+                        disponibles, agotadas, url_final = verificar_sectores_tuboleta(driver, url)
+                        tipo = 'Tuboleta'
                     elif es_url_tbpgpal(url):
                         disponibles, agotadas, url_final = contar_localidades_disponibles(driver, url)
                         tipo = 'TbpGpal'
@@ -2897,7 +3028,8 @@ def monitorear_urls(driver):
                         etiqueta = 'TUBOLETA' if tipo == 'Tuboleta' else tipo.upper()
                         mensaje += f"📍 {etiqueta} - {len(a_notificar)} disponibles\n"
                         for loc in a_notificar[:5]:
-                            mensaje += f"  • {loc}\n"
+                            quedan = _QUEDAN.get((url_final, loc))
+                            mensaje += f"  • {loc}" + (f" ({quedan} boletas)" if quedan else "") + "\n"
                         if len(a_notificar) > 5:
                             mensaje += f"  ... +{len(a_notificar) - 5} más\n"
                         if ya_avisadas:
@@ -2959,8 +3091,12 @@ def monitorear_urls(driver):
                             intentar_reserva(driver, url_final, nuevas_reserva, obtener_nombre_evento(driver))
 
                     # Tuboleta (solo URLs de RESERVAR_TUBOLETA): igual, ante localidades nuevas.
+                    # Las vigiladas por sector cuentan por bloque: un sector que entra y sale en un bloque ya
+                    # visto no dispara otra reserva.
                     if not MODO_PRUEBA and url_final in RESERVAR_TUBOLETA and es_url_tuboleta_asientos(url_final):
                         candidatos = [d for d in disponibles if MARCADOR_SIN_DETALLE not in d]
+                        if url_final in SECTORES_TUBOLETA:
+                            candidatos = list(dict.fromkeys(map(sectores_tuboleta.bloque_de, candidatos)))
                         nuevas_reserva, _, _ = localidades_a_notificar(
                             estado, url_final + CLAVE_RESERVA, candidatos)
                         if nuevas_reserva:
@@ -3154,6 +3290,10 @@ def filtrar_localidades(disponibles, url):
     - lista vacía si no hay coincidencias
     - todas las localidades si la URL no tiene filtro definido
     """
+    # Estas ya vienen elegidas por sector
+    if url in SECTORES_TUBOLETA:
+        return disponibles
+
     # Si la URL no tiene filtro, retornar todas
     if url not in FILTROS_LOCALIDADES:
         return disponibles

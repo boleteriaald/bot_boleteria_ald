@@ -162,7 +162,7 @@ class TestMonitor(CasoMonitor):
 
     def test_dispara_con_una_localidad_nueva_que_casa(self):
         r, pestana = self.reservar(["PLATEA ADMISIÓN GENERAL"], rtb.Reserva(True, "PLATEA", cantidad=6, pedidas=6))
-        pestana.assert_called_once_with("navegador", URL, ["platea"], None, "Reykon", None)
+        pestana.assert_called_once_with("navegador", URL, ["platea"], None, "Reykon", None, exacta=False, minimo=2)
         self.assertTrue(r.ok)
         self.assertIn("EN EL CARRITO", self.enviados[-1])
 
@@ -188,18 +188,18 @@ class TestMonitor(CasoMonitor):
     def test_completar_usa_maximo_como_total(self):
         self.m.RESERVAR_TUBOLETA = {URL: {"sectores": ["platea"], "maximo": 20, "completar": True}}
         _, pestana = self.reservar(["PLATEA"], rtb.Reserva(True, "PLATEA", cantidad=20, pedidas=20))
-        pestana.assert_called_once_with("navegador", URL, ["platea"], None, "Reykon", 20)
+        pestana.assert_called_once_with("navegador", URL, ["platea"], None, "Reykon", 20, exacta=False, minimo=2)
 
     def test_sin_completar_maximo_limita_la_unica_tanda(self):
         self.m.RESERVAR_TUBOLETA = {URL: {"sectores": ["platea"], "maximo": 6}}
         _, pestana = self.reservar(["PLATEA"], rtb.Reserva(True, "PLATEA", cantidad=6, pedidas=6))
-        pestana.assert_called_once_with("navegador", URL, ["platea"], 6, "Reykon", None)
+        pestana.assert_called_once_with("navegador", URL, ["platea"], 6, "Reykon", None, exacta=False, minimo=2)
 
     def test_una_lista_sola_son_los_sectores(self):
         # Maluma (9-nov-2026): una lista como en FILTROS_LOCALIDADES tumbaba la URL en cada ronda.
         self.m.RESERVAR_TUBOLETA = {URL: ["302", "TRIBUNA"]}
         _, pestana = self.reservar(["TRIBUNA"], rtb.Reserva(True, "TRIBUNA", cantidad=10, pedidas=10))
-        pestana.assert_called_once_with("navegador", URL, ["302", "TRIBUNA"], None, "Reykon", None)
+        pestana.assert_called_once_with("navegador", URL, ["302", "TRIBUNA"], None, "Reykon", None, exacta=False, minimo=2)
 
     def test_la_url_de_asientos_es_de_tuboleta_y_pasala_no(self):
         self.assertTrue(self.m.es_url_tuboleta_asientos(URL))

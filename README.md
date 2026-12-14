@@ -131,6 +131,35 @@ Reglas del filtro:
   Si no coincide, el filtro se ignora en silencio.
 - Una URL **sin** filtro definido notifica **cualquier** disponibilidad.
 
+**Mínimo de boletas.** Una localidad con menos de `MINIMO_BOLETAS` (2) no se avisa ni se
+reserva sola; al llegar a 2 avisa como nueva. Para otro mínimo en un evento:
+
+```python
+MINIMO_POR_URL = {
+    "https://...la-misma-url-exacta...": 4,     # 1 = avisar también de las sueltas
+}
+```
+
+Solo actúa donde la página dice la cantidad: Tuboleta "Mejor sitio" y Ticketmaster. En el resto
+avisa como siempre. No distingue si los asientos están juntos, y los palcos no se descartan
+porque se venden enteros.
+
+**Un sector concreto (Tuboleta).** `FILTROS_LOCALIDADES` compara con el nombre del bloque, así que
+`305` avisa de todo "TERCER PISO (305-315)" y `306` no encuentra nada. Para vigilar sectores:
+
+```python
+SECTORES_TUBOLETA = {
+    "https://...seat?perfId=...&table=1&productId=...": ["306"],        # solo el 306
+    # ["305-315"]  -> cualquiera del rango que tenga él solo el mínimo de boletas
+    # ["206", "PLATEA"]  -> el 206 o la platea
+}
+```
+
+Solo para URLs "Mejor sitio" (`seat?perfId=…`). En ellas se ignoran `FILTROS_LOCALIDADES` y
+`EXCLUIR_LOCALIDADES`, y los avisos no llevan botones. Si la URL está también en `RESERVAR_TUBOLETA`,
+el bot añade al carrito boletas del **bloque** donde vio el sector: Tuboleta elige los asientos, que
+pueden ser de otro sector del mismo bloque. Por eso allí van nombres de bloque (`"TERCER PISO"`).
+
 ## Uso
 
 **Paso 1** — Lanza el monitor. Si Comet no está abierto en modo debug, lo abre él
