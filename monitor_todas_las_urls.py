@@ -462,29 +462,30 @@ MINIMO_POR_URL = {
 # URL de URLS_A_MONITOREAR (seat?perfId=...&table=1).
 SECTORES_TUBOLETA = {
 
-    # # MALUMA DEL 5
-    # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704518&table=1&productId=10230621728548":
-    #     [
-    #         "206", "214", "306", "314",  # zona menores
-    #         "301-319",  # todo el tercer piso, cada sector por separado
-    #         "TRIBUNA",
-    #     ],
+    # MALUMA DEL 5
+    "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704518&table=1&productId=10230621728548":
+        [
+            "206", "214", "306", "314",  # zona menores
+            # "301-319",  # todo el tercer piso, cada sector por separado
+            # "TRIBUNA",
+        ],
 
-    # # MALUMA DEL 6
-    # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704520&table=1&productId=10230621728549":
-    #     [
-    #         "206", "214", "306", "314",  # zona menores
-    #         "301-319",  # todo el tercer piso, cada sector por separado
-    #         "TRIBUNA",
-    #     ],
+    # MALUMA DEL 6
+    "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704520&table=1&productId=10230621728549":
+        [
+            # "206",
+            "214", "306", "314",  # zona menores
+            # "301-319",  # todo el tercer piso, cada sector por separado
+            # "TRIBUNA",
+        ],
 
-    # # MALUMA DEL 7
-    # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704522&table=1&productId=10230621728550":
-    #     [
-    #         "206", "214", "306", "314",  # zona menores
-    #         "301-319",  # todo el tercer piso, cada sector por separado
-    #         "TRIBUNA",
-    #     ],
+    # MALUMA DEL 7
+    "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704522&table=1&productId=10230621728550":
+        [
+            "206", "214", "306", "314",  # zona menores
+            # "301-319",  # todo el tercer piso, cada sector por separado
+            # "TRIBUNA",
+        ],
 
     # MALUMA DEL 9
     "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230621704524&table=1&productId=10230621728551":
