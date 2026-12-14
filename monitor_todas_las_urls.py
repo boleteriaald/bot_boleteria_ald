@@ -108,35 +108,41 @@ URLS_A_MONITOREAR = [
 
     # MALUMA DEL 5
     # "https://tbpg.checkout.tuboleta.com/selection/event/date?productId=10230621728548",
-    # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704518&table=1&productId=10230621728548",
+    "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704518&table=1&productId=10230621728548",
 
     # MALUMA DEL 6
     # "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230621728549&advantageId=10230621833789",
     # "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230621704520&advantageId=10230621833789&productId=10230621728549",
     # "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230621704520&table=1&advantageId=10230621833789&productId=10230621728549",
     # "https://tbpg.checkout.tuboleta.com/selection/event/date?productId=10230621728549",
-    # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704520&table=1&productId=10230621728549",
+    "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704520&table=1&productId=10230621728549",
 
     # MALUMA DEL 7
     # "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230621704522&advantageId=10230621833789&productId=10230621728550",
     # "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230621704522&table=1&advantageId=10230621833789&productId=10230621728550",
+    # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704522&table=1&productId=10230621728550",
+
+    # MALUMA DEL 9
+    "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230621704524&table=1&productId=10230621728551",
 
     # HAMILTON AFROROCKSTAR (3-abr-2027). Pagina de fechas:
     # https://tuboletapass4.checkout.tuboleta.com/selection/event/date?productId=10230576236125
     "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230576236247&table=1&productId=10230576236125",
 
     # ALCOLIRYCOZ BOGOTÁ
-    "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230595471270",
+    # "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230595471270",
+    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230595823557&table=1&productId=10230595471270",
     #
     # # ALCOLIRYCOZ PASALA
     # "https://pasala.checkout.tuboleta.com/selection/resale/item?performanceId=10230595823557",
 
     # FUCK NEWS
-    "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230576245316",
-    # "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230576236233&table=1&productId=10230576245316",
+    # "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230576245316",
+    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230576236233&table=1&productId=10230576245316",
 
     # LA OREJA DE VAN GOGH
-    "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230529413044",
+    # "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230529413044",
+    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230529413161&table=1&productId=10230529413044",
 
     # DON OMAR MEDELLIN DEL 6
     "https://www.ticketmaster.co/event/don-omar-medellin-venta-general-fecha-2",
@@ -230,7 +236,7 @@ FILTROS_LOCALIDADES = {
         ["PLATEA", "SEGUNDO PISO"],
 
     # ALCOLIRYCOZ BOGOTÁ
-    "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230595471270":
+    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230595823557&table=1&productId=10230595471270":
         ["202", "206", "208", "302", "304", "305", "307", "PLATEA", "TRIBUNA"],
 
     # ALCOLIRYCOZ PASALA BOGOTÁ
@@ -243,7 +249,7 @@ FILTROS_LOCALIDADES = {
             "307", "TRIBUNA"],
 
     # FUCK NEWS bogotá
-    "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230576245316":
+    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230576236233&table=1&productId=10230576245316":
         ["PLATEA", "218", "209", "301", "BOLETAS"],
 
     # DON OMAR: filtro por localidad, listo para usar. Quitar un '# ' a las lineas del evento y
@@ -455,6 +461,42 @@ MINIMO_POR_URL = {
 # sector): alli van nombres de bloque ("TERCER PISO"), no un sector suelto. La clave es la misma
 # URL de URLS_A_MONITOREAR (seat?perfId=...&table=1).
 SECTORES_TUBOLETA = {
+
+    # # MALUMA DEL 5
+    # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704518&table=1&productId=10230621728548":
+    #     [
+    #         "206", "214", "306", "314",  # zona menores
+    #         "301-319",  # todo el tercer piso, cada sector por separado
+    #         "TRIBUNA",
+    #     ],
+
+    # # MALUMA DEL 6
+    # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704520&table=1&productId=10230621728549":
+    #     [
+    #         "206", "214", "306", "314",  # zona menores
+    #         "301-319",  # todo el tercer piso, cada sector por separado
+    #         "TRIBUNA",
+    #     ],
+
+    # # MALUMA DEL 7
+    # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704522&table=1&productId=10230621728550":
+    #     [
+    #         "206", "214", "306", "314",  # zona menores
+    #         "301-319",  # todo el tercer piso, cada sector por separado
+    #         "TRIBUNA",
+    #     ],
+
+    # MALUMA DEL 9
+    "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230621704524&table=1&productId=10230621728551":
+        [
+            "206", "214", "306", "314",  # zona menores
+            "301-319",  # todo el tercer piso, cada sector por separado
+            "TRIBUNA",
+        ],
+
+    # BABYMONSTER: 2 boletas en el mismo sector de cualquiera de estos tres bloques
+    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230599248171&table=1&productId=10230599239682":
+        ["SEGUNDO PISO - 202-204 & 216-218", "SEGUNDO PISO - 207-213", "SEGUNDO PISO - 205-206 & 214-215"],
 
 }
 _QUEDAN = {}  # (url, localidad) -> boletas en la ultima lectura, para decirlo en el aviso
@@ -2289,25 +2331,37 @@ RESERVAR_ELEVENTICKETS = {
 # No hay "max_reservas": eso es de Ticketmaster, que hace reservas separadas en varias pestanas.
 RESERVAR_TUBOLETA = {
 
-    # BABYMONSTER
-    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230599248171&table=1&productId=10230599239682":
-        ["SEGUNDO PISO - 202-204 & 216-218", "SEGUNDO PISO - 207-213", "SEGUNDO PISO - 205-206 & 214-215"],
+    # DESACTIVADA el 14-dic-2026 a pedido de Aldemar: por ahora estas URLs solo avisan (SECTORES_TUBOLETA).
+    # Para volver a reservar, quitar un '# ' a las lineas del evento.
 
-    # MALUMA DEL 5
-    "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704518&table=1&productId=10230621728548":
-        [
-            # "202", "206", "208",
-            "302", "304", "305", "307", "TRIBUNA",
-            # "PLATEA"
-        ],
+    # # BABYMONSTER
+    # "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230599248171&table=1&productId=10230599239682":
+    #     {"maximo": 2, "sectores": [
+    #         "SEGUNDO PISO - 202-204 & 216-218", "SEGUNDO PISO - 207-213", "SEGUNDO PISO - 205-206 & 214-215"]},
 
-    # MALUMA DEL 6
-    "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704520&table=1&productId=10230621728549":
-        [
-            # "202", "206", "208",
-            "302", "304", "305", "307", "TRIBUNA",
-            # "PLATEA"
-        ],
+    # # MALUMA DEL 5
+    # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704518&table=1&productId=10230621728548":
+    #     {"maximo": 2, "sectores": [
+    #         # "202", "206", "208",
+    #         "TERCER PISO", "TRIBUNA",
+    #         # "PLATEA"
+    #     ]},
+
+    # # MALUMA DEL 6
+    # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704520&table=1&productId=10230621728549":
+    #     {"maximo": 2, "sectores": [
+    #         # "202", "206", "208",
+    #         "TERCER PISO", "TRIBUNA",
+    #         # "PLATEA"
+    #     ]},
+
+    # # MALUMA DEL 7
+    # "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704522&table=1&productId=10230621728550":
+    #     {"maximo": 2, "sectores": ["TERCER PISO"]},
+
+    # # MALUMA DEL 9
+    # "https://tuboletapass4.checkout.tuboleta.com/selection/event/seat?perfId=10230621704524&table=1&productId=10230621728551":
+    #     {"maximo": 2, "sectores": ["TERCER PISO"]},
 
 }
 
