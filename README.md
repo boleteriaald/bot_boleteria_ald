@@ -266,6 +266,24 @@ Con `MODO_PRUEBA = True` el monitor lee las mismas páginas al mismo ritmo y lo 
 `logs/monitor.log` (cada aviso como `MODO_PRUEBA: aviso no enviado | …`), pero **no manda
 Telegram, no reserva y no escucha botones**; el actualizador tampoco avisa. Sirve para probar un
 equipo nuevo (p. ej. si la IP de un VPS sale bloqueada) mientras el PC de casa sigue avisando.
+La única excepción son los avisos de verificación de Tuboleta (ver abajo): sin la persona no se
+resuelven, así que salen también en modo prueba, si `config.py` tiene el token real.
+
+### Cuando Tuboleta pide "verifica que no eres un robot"
+
+Tuboleta usa DataDome. Si al leer una página sale su verificación, el monitor:
+
+1. **Deja de visitar Tuboleta** (todas sus páginas, Pásala incluida) para no empeorarlo. Lo demás
+   se sigue vigilando en otra pestaña.
+2. Deja la verificación **quieta en su pestaña** del navegador del monitor y te avisa por Telegram
+   ("🧩 TUBOLETA PIDE VERIFICAR…"), con un recordatorio cada 30 minutos.
+3. **Tú la resuelves** en esa pestaña, por escritorio remoto o VNC. El bot nunca intenta resolverla.
+4. En cuanto desaparece, cierra esa pestaña, avisa "✅ … Retomo la vigilancia" y vuelve a Tuboleta.
+
+Si en vez del rompecabezas sale "Access is temporarily restricted" (bloqueo duro), no hay nada que
+resolver: se levanta solo con el tiempo. El monitor avisa una vez ("⛔ TUBOLETA BLOQUEÓ…") y hace
+una sola carga de prueba cada 3 horas. Antes de este cambio el captcha se leía como "lectura
+vacía" y la página se recargaba en cada ronda; en el VPS de prueba eso terminó en bloqueo duro.
 
 Al quitar el modo prueba, borra antes el `estado_notificaciones.json` de ese equipo: las
 localidades vistas durante la prueba cuentan como ya avisadas y ya intentadas.

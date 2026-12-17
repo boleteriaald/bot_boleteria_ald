@@ -2847,6 +2847,214 @@ def reservar_elegida(driver, eleccion):
         enviar_notificacion(f"⚠️ NO PUDE RESERVAR {localidad}\n📌 {evento}\nError inesperado: {e}\n🔗 {url}")
 
 
+# ============================================================
+# VERIFICACION DE DATADOME AL LEER TUBOLETA
+# ============================================================
+# Tuboleta lleva DataDome en todas sus paginas. Cuando pide "verifica que no eres un
+# robot", la lectura salia vacia y el monitor volvia a cargar la pagina en cada ronda. En el
+# VPS de prueba (dic-2026) estuvo asi tres dias con el captcha sin resolver, y DataDome lo
+# escalo a bloqueo duro ("Access is temporarily restricted"), que ya no se puede resolver.
+#
+# Ahora, al ver la verificacion: esa pestana se deja quieta para la persona, el monitor sigue
+# en otra, se deja de visitar Tuboleta (todo *.tuboleta.com) y se avisa por Telegram. Mientras
+# tanto solo se MIRA esa pestana por el puerto de depuracion (cambiar a ella con Selenium la
+# trae al frente y se la quitaria a la persona mientras resuelve); al desaparecer el captcha se
+# cierra y se retoma. El bot nunca intenta resolverla. Con bloqueo duro hace UNA carga cada
+# REVISION_BLOQUEO_DURO para ver si se levanto: muchas menos peticiones que antes.
+REVISION_BLOQUEO_DURO = 3 * 3600        # Segundos entre cargas de prueba con bloqueo duro
+RECORDATORIO_VERIFICACION = 30 * 60     # Segundos entre recordatorios de un captcha sin resolver
+SENALES_BLOQUEO_DURO = ("temporarily restricted", "temporalmente restringido", "been blocked",
+                        "sido bloquead")
+
+# El captcha es un iframe de captcha-delivery.com a pagina completa (visto en el VPS, 16-dic-2026)
+JS_CAPTCHA_DATADOME = """
+var f = document.querySelector('iframe[src*="captcha-delivery.com"]');
+return !!(f && f.offsetWidth > 0 && f.offsetHeight > 0);
+"""
+
+# pestana, url, duro, desde, carga (ultima carga de prueba), aviso (ultimo Telegram)
+_VERIFICACION_TUBOLETA = {}
+
+
+def es_url_tuboleta(url):
+    """Cualquier pagina de Tuboleta (incluido Pasala): todas comparten DataDome."""
+    return "tuboleta.com" in url
+
+
+def leer_verificacion_datadome(driver):
+    """
+    (hay_verificacion, texto) de la pagina YA cargada en la pestana actual, sin recargar.
+    El texto es el del recuadro de DataDome (vacio si aun no cargo).
+    """
+    try:
+        if not driver.execute_script(JS_CAPTCHA_DATADOME):
+            return False, ""
+    except WebDriverException:
+        return False, ""
+    texto = ""
+    try:
+        driver.switch_to.frame(driver.find_element(By.CSS_SELECTOR, 'iframe[src*="captcha-delivery.com"]'))
+        texto = driver.execute_script("return document.body ? document.body.innerText : ''") or ""
+    except WebDriverException:
+        pass
+    finally:
+        try:
+            driver.switch_to.default_content()
+        except WebDriverException:
+            pass
+    return True, texto
+
+
+def es_bloqueo_duro(texto):
+    """El bloqueo duro no tiene nada que resolver: solo se levanta esperando."""
+    texto = (texto or "").lower()
+    return any(senal in texto for senal in SENALES_BLOQUEO_DURO)
+
+
+def estado_pestana_verificacion(pestana):
+    """
+    'cerrada', 'verificacion' o 'resuelta', mirando el puerto de depuracion, sin cambiar de
+    pestana. El captcha es un iframe de otro sitio, que el navegador lista como destino propio
+    con la pestana como padre. Si no se puede mirar, se sigue en pausa.
+    """
+    try:
+        url = f"http://127.0.0.1:{PUERTO_DEPURACION}/json/list"
+        with urllib.request.urlopen(url, timeout=3) as respuesta:
+            destinos = json.load(respuesta)
+    except Exception:
+        log.exception("No se pudo mirar la pestana de la verificacion de Tuboleta")
+        return "verificacion"
+    if not any(d.get("id") == pestana for d in destinos):
+        return "cerrada"
+    for d in destinos:
+        if d.get("parentId") == pestana and "captcha-delivery.com" in (d.get("url") or ""):
+            return "verificacion"
+    return "resuelta"
+
+
+def avisar_verificacion(mensaje):
+    """
+    Como enviar_notificacion(), pero sale tambien en MODO_PRUEBA: sin la persona, la
+    verificacion no se resuelve nunca.
+    """
+    if not MODO_PRUEBA:
+        return enviar_notificacion(mensaje)
+    try:
+        return asyncio.run(enviar_telegram(mensaje))
+    except Exception:
+        log.exception("No se pudo avisar de la verificacion de Tuboleta")
+        return False
+
+
+def _mensaje_verificacion(duro, url):
+    hora = time.strftime('%H:%M:%S')
+    if duro:
+        return ("⛔ TUBOLETA BLOQUEÓ ESTE EQUIPO (DataDome: acceso restringido)\n\n"
+                "No hay nada que resolver a mano: solo se levanta esperando. Dejo de visitar "
+                f"Tuboleta y pruebo una sola carga cada {REVISION_BLOQUEO_DURO // 3600} h. "
+                "Lo demás se sigue vigilando.\n\n"
+                f"🔗 {url}\n⏰ {hora}")
+    return ("🧩 TUBOLETA PIDE VERIFICAR QUE NO ERES UN ROBOT (DataDome)\n\n"
+            "Dejé de visitar Tuboleta para no empeorarlo. Resuélvela tú en la pestaña de Tuboleta "
+            "del navegador del monitor (escritorio remoto o VNC). Al resolverla retomo solo.\n\n"
+            f"🔗 {url}\n⏰ {hora}")
+
+
+def pausar_si_verificacion(driver, url):
+    """
+    Tras una lectura vacia de Tuboleta: si la pagina es la verificacion de DataDome, deja esa
+    pestana para la persona, sigue vigilando en otra y avisa. Devuelve True si pauso.
+    """
+    hay, texto = leer_verificacion_datadome(driver)
+    if not hay:
+        return False
+    duro = es_bloqueo_duro(texto)
+    try:
+        pestana = driver.current_window_handle
+        driver.switch_to.new_window("tab")
+    except WebDriverException:
+        log.exception("Tuboleta: no se pudo abrir otra pestana para seguir vigilando")
+        return False
+    ahora = time.time()
+    _VERIFICACION_TUBOLETA.update(pestana=pestana, url=url, duro=duro, desde=ahora, carga=ahora,
+                                  aviso=ahora)
+    tipo = "BLOQUEO duro" if duro else "pide verificacion"
+    print(f"   ⏸️ Tuboleta: DataDome {tipo}. Pausa de Tuboleta hasta que se resuelva")
+    log.warning(f"Tuboleta: DataDome {tipo}; Tuboleta en pausa | {texto[:150]!r} | {url}")
+    avisar_verificacion(_mensaje_verificacion(duro, url))
+    return True
+
+
+def _retomar_tuboleta(driver, estado):
+    v = dict(_VERIFICACION_TUBOLETA)
+    _VERIFICACION_TUBOLETA.clear()
+    if estado == "resuelta":
+        try:
+            monitor = driver.current_window_handle
+            driver.switch_to.window(v["pestana"])
+            driver.close()
+            driver.switch_to.window(monitor)
+        except WebDriverException:
+            log.exception("Tuboleta: no se pudo cerrar la pestana de la verificacion")
+    minutos = int((time.time() - v["desde"]) // 60)
+    hecho = "resuelta" if estado == "resuelta" else "cerrada (su pestaña ya no está)"
+    print(f"   ▶️ Tuboleta: verificación {hecho}; retomo la vigilancia")
+    log.warning(f"Tuboleta: verificacion {estado} tras {minutos} min; se retoma | {v['url']}")
+    avisar_verificacion(f"✅ Tuboleta: verificación {hecho}. Retomo la vigilancia "
+                        f"(estuvo en pausa {minutos} min).")
+
+
+def _recargar_pestana_bloqueada(driver):
+    """Una carga de prueba en la pestana del bloqueo duro. Devuelve el estado tras cargar."""
+    v = _VERIFICACION_TUBOLETA
+    hay, texto = True, ""
+    try:
+        monitor = driver.current_window_handle
+        driver.switch_to.window(v["pestana"])
+        try:
+            navegar(driver, v["url"])
+            hay, texto = leer_verificacion_datadome(driver)
+        finally:
+            driver.switch_to.window(monitor)
+    except WebDriverException:
+        log.exception("Tuboleta: no se pudo recargar la pestana del bloqueo")
+        return "verificacion"
+    log.info(f"Tuboleta: carga de prueba con bloqueo duro -> {'sigue' if hay else 'levantado'} "
+             f"| {texto[:120]!r}")
+    if not hay:
+        return "resuelta"
+    if texto and not es_bloqueo_duro(texto):      # paso a captcha resoluble: ahora si hay que avisar
+        v["duro"] = False
+        v["aviso"] = time.time()
+        avisar_verificacion(_mensaje_verificacion(False, v["url"]))
+    return "verificacion"
+
+
+def tuboleta_en_pausa(driver):
+    """
+    True mientras haya una verificacion de DataDome pendiente: entonces no se visita Tuboleta.
+    Al resolverse (o cerrarse su pestana) retoma y devuelve False. Sin peticiones a Tuboleta,
+    salvo la carga de prueba del bloqueo duro cada REVISION_BLOQUEO_DURO.
+    """
+    v = _VERIFICACION_TUBOLETA
+    if not v:
+        return False
+    estado = estado_pestana_verificacion(v["pestana"])
+    ahora = time.time()
+    if estado == "verificacion" and v["duro"] and ahora - v["carga"] >= REVISION_BLOQUEO_DURO:
+        v["carga"] = ahora
+        estado = _recargar_pestana_bloqueada(driver)
+    if estado != "verificacion":
+        _retomar_tuboleta(driver, estado)
+        return False
+    if not v["duro"] and ahora - v["aviso"] >= RECORDATORIO_VERIFICACION:
+        v["aviso"] = ahora
+        minutos = int((ahora - v["desde"]) // 60)
+        avisar_verificacion(f"🔔 Recordatorio ({minutos} min sin vigilar Tuboleta)\n\n"
+                            + _mensaje_verificacion(False, v["url"]))
+    return True
+
+
 def atender_elecciones(driver):
     """Reserva lo que se haya elegido en Telegram desde la ultima URL."""
     if ELECTOR is None:
@@ -2907,6 +3115,11 @@ def monitorear_urls(driver):
                 # se habia visitado: no es un reintento.
                 if not sesion_viva(driver):
                     driver = recuperar_sesion(driver)
+                # Verificacion de DataDome pendiente: Tuboleta no se visita hasta que se resuelva
+                if es_url_tuboleta(url) and tuboleta_en_pausa(driver):
+                    print("   ⏸️ Tuboleta en pausa: falta resolver su verificación (ver Telegram)")
+                    log.info(f"Tuboleta en pausa por verificacion | {url}")
+                    continue
                 # Cada URL va aislada: si una falla, se registra y se sigue con la
                 # siguiente. Antes un solo try envolvia la ronda entera, y un error
                 # en la URL 5 saltaba todas las posteriores y reiniciaba desde la 1;
@@ -2971,6 +3184,8 @@ def monitorear_urls(driver):
                     # Un desafio anti-bot se lee como 'no hay nada'. Sin este aviso,
                     # el monitor quedaria ciego sin que nadie se entere.
                     if not disponibles and not agotadas:
+                        if es_url_tuboleta(url) and pausar_si_verificacion(driver, url_final):
+                            continue
                         bloqueado, motivo = detectar_bloqueo(driver)
                         if bloqueado:
                             print(f"   BLOQUEO detectado en {url_final}: {motivo}")

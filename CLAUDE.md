@@ -60,8 +60,24 @@ botones y el PC de casa (Python 3.14).
 `NAVEGADOR`, `PERFIL_MONITOR` y `CHROMEDRIVER` (en ARM Selenium Manager no baja drivers), y
 `lanzar_chrome()` usa `Popen` fuera de Windows. `MODO_PRUEBA = True` lee al mismo ritmo pero no
 manda Telegram (monitor ni actualizador), no reserva ni escucha botones: para medir si la IP de
-centro de datos sale bloqueada sin duplicar los avisos de casa. El código no se ha ejecutado aún
-en Linux; solo pruebas en Windows con dobles.
+centro de datos sale bloqueada sin duplicar los avisos de casa. Probado en el VPS (Ubuntu 24.04
+x86, Chromium snap 159) desde el 11-dic-2026. **Resultado**: Ticketmaster leyó perfecto 5 días;
+Tuboleta pidió verificación de DataDome a las ~6 h, el monitor la tomó por lectura vacía y la
+recargó cada ronda 3 días, y quedó en **bloqueo duro** de la IP ("Access is temporarily
+restricted … Automated (bot) activity on your network"), sin nada que resolver. Seguía igual tras
+22 h sin peticiones.
+
+**Verificación de DataDome al leer** (pedido por Aldemar el 17-dic-2026, tras ese bloqueo): con
+una lectura vacía de `*.tuboleta.com` y el iframe de `captcha-delivery.com` visible,
+`pausar_si_verificacion()` deja esa pestaña a la persona, el monitor sigue en otra, se deja de
+visitar Tuboleta y se avisa (`avisar_verificacion()`, que sale **también en MODO_PRUEBA**). La
+pestaña se mira por `/json/list` del puerto de depuración (el iframe del captcha es un destino con
+`parentId` = la pestaña), **nunca cambiando a ella**: `switch_to.window` la trae al frente
+(comprobado en el VPS) y se la quitaría a la persona mientras resuelve. Bloqueo duro (texto del
+iframe, `SENALES_BLOQUEO_DURO`): una carga de prueba cada `REVISION_BLOQUEO_DURO` (3 h). El bot
+nunca resuelve ni esquiva la verificación. **Sin verificar en vivo**: el texto del rompecabezas
+resoluble, que la pestaña cambie sola al resolverlo (`replayAfterChallenge`) y la lista de
+destinos en Comet.
 
 Las pruebas están en `tests/` (unittest, sin dependencias nuevas) y se ejecutan con
 `python -m unittest discover -s tests -v`. Antes vivían en carpetas temporales y se
