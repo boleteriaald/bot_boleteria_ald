@@ -131,7 +131,7 @@ URLS_A_MONITOREAR = [
 
     # ALCOLIRYCOZ BOGOTÁ
     # "https://tbpgpal.checkout.tuboleta.com/selection/event/date?productId=10230595471270",
-    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230595823557&table=1&productId=10230595471270",
+    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230595823557&table=1&productId=10230595471270",
     #
     # # ALCOLIRYCOZ PASALA
     # "https://pasala.checkout.tuboleta.com/selection/resale/item?performanceId=10230595823557",
@@ -184,7 +184,8 @@ FILTROS_LOCALIDADES = {
 
     # BABYMONSTER
     "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230599248171&table=1&productId=10230599239682":
-        ["SEGUNDO PISO - 202-204 & 216-218", "SEGUNDO PISO - 207-213", "SEGUNDO PISO - 205-206 & 214-215"],
+        ["PLATEA", "TRIBUNA", "SEGUNDO PISO - 202-204 & 216-218", "SEGUNDO PISO - 207-213",
+         "SEGUNDO PISO - 205-206 & 214-215"],
 
     # MALUMA DEL 5
     # "https://tbpg.checkout.tuboleta.com/selection/event/date?productId=10230621728548":
@@ -236,8 +237,9 @@ FILTROS_LOCALIDADES = {
         ["PLATEA", "SEGUNDO PISO"],
 
     # ALCOLIRYCOZ BOGOTÁ
-    "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230595823557&table=1&productId=10230595471270":
-        ["202", "206", "208", "302", "304", "305", "307", "PLATEA", "TRIBUNA"],
+    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230595823557&table=1&productId=10230595471270":
+    # ["202", "206", "208", "302", "304", "305", "307", "PLATEA", "TRIBUNA"],
+        ["SEGUNDO PISO", "TERCER PISO", "TRIBUNA"],
 
     # ALCOLIRYCOZ PASALA BOGOTÁ
     "https://pasala.checkout.tuboleta.com/selection/resale/item?performanceId=10230595823557":
@@ -250,7 +252,9 @@ FILTROS_LOCALIDADES = {
 
     # FUCK NEWS bogotá
     "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230576236233&table=1&productId=10230576245316":
-        ["PLATEA", "218", "209", "301", "BOLETAS"],
+        ["PLATEA MAMÁ DEL MAGO",
+         # "PLATEA MAMÁ DE SANCHEZ",
+         "218", "212", "209", "301", "307", "BOLETAS"],
 
     # DON OMAR: filtro por localidad, listo para usar. Quitar un '# ' a las lineas del evento y
     # comentar las localidades que no se quieran. Los palcos van doblemente comentados porque
@@ -462,6 +466,11 @@ MINIMO_POR_URL = {
 # URL de URLS_A_MONITOREAR (seat?perfId=...&table=1).
 SECTORES_TUBOLETA = {
 
+    # ALCOLIRYCOZ BOGOTÁ
+    "https://breakfast.checkout.tuboleta.com/selection/event/seat?perfId=10230595823557&table=1&productId=10230595471270":
+    # ["202", "206", "208", "302", "304", "305", "307", "PLATEA", "TRIBUNA"],
+        ["SEGUNDO PISO", "TERCER PISO", "TRIBUNA"],
+
     # MALUMA DEL 5
     "https://tbpg.checkout.tuboleta.com/selection/event/seat?perfId=10230621704518&table=1&productId=10230621728548":
         [
@@ -497,7 +506,8 @@ SECTORES_TUBOLETA = {
 
     # BABYMONSTER: 2 boletas en el mismo sector de cualquiera de estos tres bloques
     "https://tbpgpal.checkout.tuboleta.com/selection/event/seat?perfId=10230599248171&table=1&productId=10230599239682":
-        ["SEGUNDO PISO - 202-204 & 216-218", "SEGUNDO PISO - 207-213", "SEGUNDO PISO - 205-206 & 214-215"],
+        ["PLATEA", "TRIBUNA", "SEGUNDO PISO - 202-204 & 216-218", "SEGUNDO PISO - 207-213",
+         "SEGUNDO PISO - 205-206 & 214-215"],
 
 }
 _QUEDAN = {}  # (url, localidad) -> boletas en la ultima lectura, para decirlo en el aviso
